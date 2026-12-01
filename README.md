@@ -29,6 +29,7 @@ Cirq 1.7.0, Node 24.19.0, Docker 29.8.0) and is reproducible with the command sh
 | Chartered fusion abilities 21–40 | **20/20** pass their own invariants | `python scripts/doctrine_cycles.py` |
 | Cryptographic cycles 1–20 | **20/20** pass their stated hypothesis | `python scripts/doctrine_cycles.py` |
 | Cross-language middleware | 7 targets generated and statically validated; **python and javascript executed and agree** | `pytest -k middleware` |
+| Production mode (local HTTP) | mode=production, anonymous `tools/list` → **401**, bearer → **200 with 114 tools** | `evidence/production_mode.json` |
 | Live HTTP protocol | initialize, tools/list, 4 × tools/call, invalid-request rejection, SSE — **0 failures** | `python scripts/live_http_check.py` |
 | Docker image | 1.0.0 build: 975 MB, served the tool surface; **not rebuilt for 1.1.0** (`docker build` still works, the count in that image is 104) | `docker build -t qaccs-mcp:local .` |
 | Venice model IDs | endpoint HTTP 200, **142 models**, both IDs present, all three roles answered "READY" | `python scripts/probe_models.py` |

@@ -4,6 +4,12 @@ Status: **prepared, not executed.** The build host had no Render API key and no 
 session, so no deployment was performed and `https://qaccs-mcp.onrender.com` is *not yet
 live*. The version-1.1.0 image (114 tools, doctrine + crypto surfaces) is untested on Render.
 
+Production mode itself **was** exercised end to end on a local HTTP server: with
+`PRODUCTION_MODE=true` and `MCP_AUTH_TOKEN` set, an anonymous `tools/list` returns **401**,
+the bearer call returns **200 with 114 tools**, and `/healthz` reports
+`mode=production`, `auth=bearer required` plus the `MCP_ALLOW_ANONYMOUS` warning. The raw
+record is `evidence/production_mode.json`.
+
 ## 0. Production environment (version 1.1.0)
 
 Set these before the first production deploy. `PRODUCTION_MODE=true` makes the server

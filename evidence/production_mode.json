@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-12-01",
+  "scope": "local HTTP server on 127.0.0.1:8032, not a Render deployment",
+  "env": {
+    "PRODUCTION_MODE": "true",
+    "MCP_AUTH_TOKEN": "local-prod-token (test value, not a secret)",
+    "MCP_ALLOW_ANONYMOUS": "true",
+    "PORT": "8032"
+  },
+  "healthz": {
+    "mode": "production",
+    "auth": "bearer required",
+    "tools": 114,
+    "config_problems": ["PRODUCTION_MODE is on but MCP_ALLOW_ANONYMOUS is true"],
+    "doctrine": {
+      "version": "2.0.0",
+      "cycles_verified": 20,
+      "abilities": 20,
+      "crypto_cycles": 20
+    }
+  },
+  "requests": {
+    "anonymous_tools_list": {
+      "http_status": 401,
+      "note": "refused: production mode requires a bearer token even though MCP_ALLOW_ANONYMOUS=true"
+    },
+    "authenticated_tools_list": {
+      "http_status": 200,
+      "tool_count": 114
+    }
+  },
+  "not_verified": [
+    "no Render deployment was performed (no RENDER_API_KEY, no dashboard session)",
+    "no GitHub push succeeded (private repository, no credential)",
+    "the QAC Lab plugin was not registered (no Lab base URL or session token available)"
+  ]
+}
