@@ -4,12 +4,12 @@
   "publisher": "OneNess Technologies",
   "version": "1.1.0",
   "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
-  "base_url": "https://chain-conversations-hook-equation.trycloudflare.com",
-  "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
-  "mcp_endpoint": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
-  "health_endpoint": "https://chain-conversations-hook-equation.trycloudflare.com/healthz",
-  "planned_url": "https://qaccs-mcp.onrender.com",
-  "hosting_note": "Live now behind a Cloudflare quick tunnel in PRODUCTION_MODE (anonymous tools/list -> 401, bearer -> 200 with 114 tools). The tunnel hostname changes when the tunnel restarts; the Render hostname above is the intended durable address once a Render API key is available.",
+  "base_url": "https://qaccs-mcp.onrender.com",
+  "url": "https://qaccs-mcp.onrender.com/mcp",
+  "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
+  "health_endpoint": "https://qaccs-mcp.onrender.com/healthz",
+  "deployed_on": "Render web service srv-dc7kc515efls739u70rg, oregon, starter plan, docker runtime, 1 GB disk mounted at /var/data",
+  "hosting_note": "Durable public host on Render in PRODUCTION_MODE: anonymous tools/list -> 401, bearer -> 200 with 114 tools, /healthz reports config_problems=0. The earlier Cloudflare quick-tunnel hostname was ephemeral and is retired.",
   "transport": "streamable-http",
   "protocol": "2025-06-18",
   "auth": {
@@ -76,9 +76,9 @@
     "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public}. Because this endpoint enforces a bearer, also add the plugin to the Lab's seeded specs with token_env: \"QACCS_TOKEN\" and set QACCS_TOKEN in the Lab environment - create_plugin does not accept token_env.",
     "direct_client": {
       "transport": "streamable-http",
-      "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
+      "url": "https://qaccs-mcp.onrender.com/mcp",
       "headers": {"Authorization": "Bearer <MCP_AUTH_TOKEN>"},
-      "example": "curl -sS -X POST https://chain-conversations-hook-equation.trycloudflare.com/mcp -H 'Authorization: Bearer $MCP_AUTH_TOKEN' -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
+      "example": "curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H 'Authorization: Bearer $MCP_AUTH_TOKEN' -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
     }
   }
 }

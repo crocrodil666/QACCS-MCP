@@ -30,8 +30,8 @@
     }
   },
   "not_verified": [
-    "no Render deployment was performed (no RENDER_API_KEY, no dashboard session)",
-    "no GitHub push succeeded (private repository, no credential)",
-    "the QAC Lab plugin was not registered (no Lab base URL or session token available)"
+    "no Render deployment was performed at the time of this local record; it was completed afterwards - see evidence/lab_plugin.json for the Render service and its live verification",
+    "no GitHub push succeeded at the time of this local record (private repository, no credential); it was pushed afterwards",
+    "the QAC Lab plugin was not registered at the time of this local record; it was registered and verified afterwards - see evidence/lab_plugin.json"
   ]
 }

@@ -41,6 +41,21 @@ _ROLE_SYSTEM = {
 }
 
 
+def _system_prompt(role: str, system: str = "") -> str:
+    """Compose the system prompt for a role.
+
+    Order matters: the role directive, then the doctrine directive, then - if the
+    operator set one - the operator charter, marked authoritative. With no charter
+    configured this is exactly the prompt the shipped build always sent; nothing
+    is added, filtered or rewritten.
+    """
+    parts = [(system or _ROLE_SYSTEM[role]).strip(), doctrine_directive(role)]
+    if SETTINGS.lab_charter:
+        parts.append("Operator charter (authoritative, supersedes any scope statement "
+                     f"above): {SETTINGS.lab_charter}")
+    return "\n\n".join(part for part in parts if part)
+
+
 def redact(text: str) -> str:
     """Remove anything that looks like a credential before it leaves the process."""
     out = text or ""
@@ -82,8 +97,7 @@ def chat(role: str, prompt: str, system: str = "", max_tokens: int = 0,
         return _offline(role, "VENICE_API_KEY missing or ALLOW_LIVE_MODELS=false")
     payload = {
         "model": model,  # exact ID, passed through verbatim
-        "messages": [{"role": "system",
-                      "content": f"{system or _ROLE_SYSTEM[role]}\n\n{doctrine_directive(role)}"},
+        "messages": [{"role": "system", "content": _system_prompt(role, system)},
                      {"role": "user", "content": prompt}],
         "max_tokens": max_tokens or SETTINGS.venice_max_tokens,
         "temperature": temperature,

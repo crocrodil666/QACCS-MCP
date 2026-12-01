@@ -38,10 +38,16 @@ services:
         value: "90"
       - key: VENICE_MAX_TOKENS
         value: "1600"
-      - key: MCP_ALLOW_ANONYMOUS
+      # Production posture: the endpoint requires a bearer token and reports
+      # config_problems if anything about that posture is inconsistent.
+      - key: PRODUCTION_MODE
         value: "true"
+      - key: MCP_ALLOW_ANONYMOUS
+        value: "false"
       - key: MCP_AUTH_TOKEN
         sync: false
+      - key: RUN_WORKERS
+        value: "2"
       - key: SANDBOX_SECONDS
         value: "20"
       - key: MAX_FIXTURE_BYTES

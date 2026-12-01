@@ -1,20 +1,26 @@
 # Deploying QAC Cybersecurity to Render
 
-Status: **not deployed to Render; live elsewhere.** The Render API key in the operator
-manual (`QAC Lab MCP Plugings.txt`) is a literal placeholder (`<redacted-render-key>`), so no
-service could be created or updated through `https://api.render.com/v1`. `https://qaccs-mcp.onrender.com`
-is therefore still *not* live.
+Status: **deployed and verified.** Service `srv-dc7kc515efls739u70rg` in owner
+`tea-dc73d517lnhs73bk3jeg` ("My Workspace", team), branch `main`, docker runtime, plan
+`starter`, region `oregon`, health check `/healthz`, 1 GB disk `qaccs-data` mounted at
+`/var/data`, `autoDeploy=commit`. Public base URL: **https://qaccs-mcp.onrender.com**.
 
-The 1.1.0 image **is** running in production mode behind a public HTTPS host: a Cloudflare
-quick tunnel in front of the `qaccs-mcp:1.1.0` container. Through that public URL an
-anonymous `tools/list` returns **401**, the bearer call returns **200 with 114 tools**, and
-`/healthz` reports `mode=production`, `auth=bearer required`, `tools=114`, `version=1.1.0`
-with an empty `config_problems`. The Lab's own verifier handshakes it at **114/114 tools in
-0.5 s**. Raw records: `evidence/production_mode.json` (local run) and `evidence/lab_plugin.json`
-(public endpoint + Lab registration).
+What was verified against the live host on 2026-12-01:
 
-The tunnel hostname is ephemeral — it changes on every restart and dies with the container.
-Set `PUBLIC_BASE_URL` to whatever hostname actually fronts the service.
+| Check | Result |
+|---|---|
+| `GET /healthz` | `ok=true`, `mode=production`, `auth=bearer required`, `tools=114`, `version=1.1.0`, `config_problems=[]` |
+| anonymous `POST /mcp` `tools/list` | **401** |
+| bearer `POST /mcp` `tools/list` | **200**, **114** tools |
+| `POST /mcp` `tools/call crypto_experiment_suite` | **200**, `ok=true`, **20/20** cycles passed |
+| QAC Lab `POST /api/plugins/plugin_qaccs_cyber/verify` | **ok=true**, **114/114** tools, 3/3 checks PASS, handshake 0.2 s |
+
+Raw record: `evidence/lab_plugin.json`. The earlier Cloudflare quick tunnel
+(`trycloudflare.com`) was only a stopgap: its hostname changed on every restart and died
+with the container, so it is retired now that a durable Render host exists.
+
+`PUBLIC_BASE_URL` must match the hostname that fronts the service — it is baked into the
+`base_url` reported by `/healthz` and into every advertised MCP endpoint.
 
 ## 0. Production environment (version 1.1.0)
 
@@ -34,6 +40,13 @@ require a bearer token even when `MCP_ALLOW_ANONYMOUS` is set, and `/healthz` re
 | `DATA_DIR` | `/var/data` | Render disk mount |
 | `PUBLIC_BASE_URL` | `https://qaccs-mcp.onrender.com` | advertised MCP endpoint |
 | `PORT` | `8000` | Render injects it, the app honours it |
+| `QACCS_LAB_CHARTER` | *(unset by default)* | the lab owner's scope statement; when set it is appended last to every role system prompt and marked authoritative, so the operator - not the code - defines what the models work on |
+
+Nothing in the request path filters or rewrites model output. `venice.chat` records
+`outcome="refusal"` when the provider declines, but the text is returned as-is; there is
+no post-processing, no blocked-word list and no silent model substitution. What the
+deployed service can work on is therefore decided by two things only: the provider's
+own policy, and the scope statement the operator puts in `QACCS_LAB_CHARTER`.
 
 Verify the locked mode locally before deploying:
 

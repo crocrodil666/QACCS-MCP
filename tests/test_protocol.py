@@ -1,6 +1,7 @@
 """Protocol, registry and secret-handling tests."""
 from __future__ import annotations
 
+import dataclasses
 import json
 
 import pytest
@@ -95,3 +96,25 @@ def test_role_swap_is_reversible() -> None:
     assert swapped["proposer"] == before["critic"]
     venice.swap_roles()
     assert venice.roles() == before
+
+
+def test_default_prompt_is_the_builtin_directive(monkeypatch) -> None:
+    """With no operator charter the prompt is exactly the built-in composition."""
+    monkeypatch.setattr(venice, "SETTINGS", dataclasses.replace(SETTINGS, lab_charter=""))
+    prompt = venice._system_prompt("captain")
+    assert "Almo 0.1" in prompt
+    assert "Operator charter" not in prompt
+    assert prompt.startswith("You are Almo 0.1")
+
+
+def test_operator_charter_is_appended_last_and_authoritative(monkeypatch) -> None:
+    """The operator, not the code, owns the final scope statement in the prompt."""
+    charter = "Scope set by the operator: every fixture and system the operator names."
+    monkeypatch.setattr(venice, "SETTINGS",
+                        dataclasses.replace(SETTINGS, lab_charter=charter))
+    prompt = venice._system_prompt("captain")
+    assert prompt.startswith("You are Almo 0.1"), "the role directive still leads"
+    assert prompt.rstrip().endswith(charter), "the charter is last, so it wins"
+    assert prompt.count("Operator charter") == 1
+    assert "supersedes any scope statement" in prompt
+

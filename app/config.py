@@ -71,6 +71,11 @@ class Settings:
     venice_max_tokens: int = int(os.environ.get("VENICE_MAX_TOKENS", "1600"))
     allow_live_models: bool = _bool("ALLOW_LIVE_MODELS", True)
     production_mode: bool = _bool("PRODUCTION_MODE", False)
+    # Operator charter. Empty by default, in which case the built-in role
+    # directives apply unchanged. When an operator sets it, the text is appended
+    # last to every role system prompt and is explicitly marked authoritative, so
+    # the lab owner - not the code - decides the scope the models work within.
+    lab_charter: str = os.environ.get("QACCS_LAB_CHARTER", "").strip()
 
     sandbox_seconds: int = int(os.environ.get("SANDBOX_SECONDS", "20"))
     max_fixture_bytes: int = int(os.environ.get("MAX_FIXTURE_BYTES", str(4 * 1024 * 1024)))

@@ -352,6 +352,15 @@ versions a run used, so any result can be tied to the exact code that produced i
   refuses files above `MAX_FIXTURE_BYTES`.
 * Artifact fixtures are **synthetic**; no real malware is used anywhere.
 * `capability_report` states the boundary the server operates within.
+* **No output censorship.** Nothing in the request path filters, rewrites or blocks model
+  text: `venice.chat()` returns the provider's completion verbatim (after credential
+  redaction) and only *labels* it `answered` or `refusal` so a run can show why a model step
+  produced no text. Model IDs are the uncensored provider variants. There is no
+  blocked-word list, no post-hoc rewriting and no silent model substitution.
+* **`QACCS_LAB_CHARTER`** lets the lab owner set the scope statement themselves. When set, it
+  is appended **last** to every role system prompt and marked authoritative, so it supersedes
+  the built-in role directive. Unset (the default) means the shipped directives apply
+  unchanged — the knob never weakens anything unless an operator deliberately uses it.
 
 ---
 
@@ -359,15 +368,15 @@ versions a run used, so any result can be tied to the exact code that produced i
 
 | Gap | Status |
 |---|---|
-| **Render deployment** | `Dockerfile` + `render.yaml` are still **not deployed**: the Render API key in the operator manual is a literal placeholder (`<redacted-render-key>`), so no service could be created or updated through the API. The server is instead **live** behind a Cloudflare quick tunnel in production mode. See `docs/DEPLOY-RENDER.md`. |
+| **Render deployment** | **Done.** `Dockerfile` + `render.yaml` are deployed as service `srv-dc7kc515efls739u70rg` (docker, starter, oregon, 1 GB disk at `/var/data`, `autoDeploy=commit`) at **https://qaccs-mcp.onrender.com**. Verified live: `/healthz` → `mode=production`, `tools=114`, `config_problems=[]`; anonymous `tools/list` → 401; bearer `tools/list` → 200 with 114 tools; `crypto_experiment_suite` → 20/20. See `docs/DEPLOY-RENDER.md`. |
 | **Production mode** | **Activated on a live public host this session**: `PRODUCTION_MODE=true`, anonymous `tools/list` → 401, bearer → 200 with 114 tools, verified through the public tunnel and again by the Lab. |
 | **Kali Linux workstation** | `kali/setup-kali.sh` provided (150+ packages); **unverified** — no hypervisor on the build host. |
 | **Rust worker** | Toolchain present (cargo 1.99.1) but the **MSVC linker is missing**, so the worker compiles and fails at link. Reported as a build failure with the linker error, never simulated. Python ↔ JavaScript parity is verified. |
 | **Middleware targets** | TypeScript, Go, Rust, Lua and C are **generated and statically validated only**; no runtime for them exists here, and `agreement` is `null` rather than `true`. |
 | **Docker image** | Rebuilt at 1.1.0: 219 MB, `/healthz` reports 114 tools and `mode=production` when the production env vars are set. |
-| **GitHub push** | **Done**: the code is at `https://github.com/crocrodil666/QACCS-MCP` (private, branch `main`). The earlier `OneNessTORBlockchain/QACCS-MCP` remote does not exist and was replaced. |
-| **Public hostname** | The live host is a **Cloudflare quick tunnel** (`trycloudflare.com`), so the URL changes every time the tunnel restarts and dies with the container. A durable hostname needs Render (blocked above) or another always-on host. |
-| **Hosted Lab** | `https://qacc-chatbox.onrender.com` returned **503/429 for the whole session**, so the plugin is registered and verified in a Lab instance running the same `app.py` (`evidence/lab_plugin.json`), not in that particular deployment. |
+| **GitHub push** | **Done**: the code is at `https://github.com/crocrodil666/QACCS-MCP` (**public**, branch `main`), which is also what Render builds from. The earlier `OneNessTORBlockchain/QACCS-MCP` remote does not exist and was replaced. |
+| **Public hostname** | Durable: **https://qaccs-mcp.onrender.com** (Render, auto-deploy on every commit to `main`). The earlier Cloudflare quick tunnel URL is retired. |
+| **Hosted Lab** | `https://qacc-chatbox.onrender.com` returned **503/429 for the whole session**, so the plugin is registered and verified in a Lab instance running the same `app.py` (`evidence/lab_plugin.json`), not in that particular deployment. That Lab verifier now handshakes the **Render** host: ok=true, 114/114 tools, 3/3 checks. |
 | **"Breakthrough"** | Not achieved and not claimed. Arm A beats every agent arm; Cirq does not beat exhaustive search. The 40 doctrine cycles are **identity checks and toy-scale crypto**, not a new capability class. |
 | **Venice key** | The pasted key is in plain-text chat history — **rotate it** and re-enter it only through Render env vars. |
 

@@ -1,34 +1,60 @@
 {
   "record": "lab_plugin_registration",
   "recorded_at": "2026-12-01",
-  "scope": "QAC Cybersecurity registered as a plugin in a QAC Lab instance running the Lab's own app.py, and verified by the Lab's own /api/plugins/<id>/verify endpoint",
+  "scope": "QAC Cybersecurity running on a durable public Render host, registered as a plugin in a QAC Lab instance running the Lab's own app.py, and verified by the Lab's own /api/plugins/<id>/verify endpoint",
   "plugin": {
     "id": "plugin_qaccs_cyber",
     "name": "QAC Cybersecurity",
-    "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
+    "url": "https://qaccs-mcp.onrender.com/mcp",
     "tools_expected": 114,
     "public": true,
     "token_env": "QACCS_TOKEN (read server-side by the Lab; never returned by /api/plugins)",
     "tor_wallet": "TOR1os3f7vcw4n3clhd2twdf6rbffvsjxofuonion"
   },
   "live_server": {
-    "base_url": "https://chain-conversations-hook-equation.trycloudflare.com",
-    "transport": "Cloudflare quick tunnel -> docker container qaccs-live (image qaccs-mcp:1.1.0, uvicorn app.http_server:app)",
+    "base_url": "https://qaccs-mcp.onrender.com",
+    "transport": "streamable-http (POST /mcp), uvicorn app.http_server:app from the repo Dockerfile",
+    "render": {
+      "service_id": "srv-dc7kc515efls739u70rg",
+      "owner_id": "tea-dc73d517lnhs73bk3jeg",
+      "type": "web_service",
+      "runtime": "docker",
+      "plan": "starter",
+      "region": "oregon",
+      "health_check_path": "/healthz",
+      "auto_deploy": "yes (on commit)",
+      "disk": "qaccs-data, 1 GB, mounted at /var/data",
+      "repo": "https://github.com/crocrodil666/QACCS-MCP (public)",
+      "branch": "main"
+    },
     "env": {
       "PRODUCTION_MODE": "true",
       "MCP_AUTH_TOKEN": "set (value withheld; not committed)",
       "MCP_ALLOW_ANONYMOUS": "false",
       "PORT": "8000",
       "DATA_DIR": "/var/data",
-      "PUBLIC_BASE_URL": "https://chain-conversations-hook-equation.trycloudflare.com"
+      "PUBLIC_BASE_URL": "https://qaccs-mcp.onrender.com",
+      "VENICE_API_KEY": "set in the Render environment only (value withheld)",
+      "QACCS_LAB_CHARTER": "unset - the built-in role directives are active"
     },
     "healthz": {
       "status": 200,
+      "ok": true,
       "mode": "production",
       "auth": "bearer required",
       "tools": 114,
       "version": "1.1.0",
+      "public_base_url": "https://qaccs-mcp.onrender.com",
       "config_problems": [],
+      "models": {
+        "provider": "Venice.ai",
+        "proposer": "glm-5-3-flash-uncensored",
+        "critic": "deepseek-v4-1-flash-1017-uncensored",
+        "captain": "glm-5-3-flash-uncensored",
+        "api_key_configured": true,
+        "live_calls_enabled": true,
+        "substitution": "none - model IDs are passed through verbatim"
+      },
       "doctrine": {
         "version": "2.0.0",
         "cycles_verified": 20,
@@ -41,56 +67,47 @@
       "status": 200,
       "tools": 114
     },
-    "ping": {
-      "ok": true,
-      "data": {
-        "server": "qaccs-mcp",
-        "version": "1.1.0",
-        "tools": 114
-      }
+    "initialize": {
+      "status": 200,
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {"name": "qaccs-mcp", "version": "1.1.0"},
+      "session_header": "qaccs-stateless"
+    },
+    "tool_call": {
+      "name": "crypto_experiment_suite",
+      "status": 200,
+      "isError": false,
+      "summary": "20/20 cryptographic cycles passed their stated hypothesis"
     }
   },
   "lab_instance": {
     "base_url": "http://127.0.0.1:8050",
     "how": "gunicorn wrap:app --workers 1 --threads 8, where wrap.py imports the Lab's unmodified app.py and injects the plugin record into PLUGINS, PLUGIN_ORDER and DISCOVERIES",
-    "plugins_listed": 5,
-    "plugins_public": 5
+    "pointed_at": "https://qaccs-mcp.onrender.com (QACCS_URL / QACCS_TOKEN in the Lab environment)"
   },
   "verify": {
     "endpoint": "POST /api/plugins/plugin_qaccs_cyber/verify",
     "ok": true,
+    "url": "https://qaccs-mcp.onrender.com/mcp",
     "tools": 114,
     "expected_tools": 114,
-    "elapsed_s": 0.46,
+    "elapsed_s": 0.25,
     "checks": [
-      {
-        "name": "MCP handshake",
-        "ok": true,
-        "detail": "tools=114 in 0.5s"
-      },
-      {
-        "name": "Tool count",
-        "ok": true,
-        "detail": "114 live / 114 expected"
-      },
-      {
-        "name": "One public discovery",
-        "ok": true,
-        "detail": "disc_qaccs_cyber - QAC Cybersecurity passes 20/20 doctrine cycles and 20/20 cryptographic cycles"
-      }
+      {"name": "MCP handshake", "ok": true, "detail": "tools=114 in 0.2s"},
+      {"name": "Tool count", "ok": true, "detail": "114 live / 114 expected"},
+      {"name": "One public discovery", "ok": true, "detail": "disc_qaccs_cyber - QAC Cybersecurity passes 20/20 doctrine cycles and 20/20 cryptographic cycles"}
     ],
-    "verify_all": "3 of 5 plugins verified in that instance; the two failures are seeded plugins whose hosts/tokens were not configured locally (Quantum Agentic Cybernetic Core: host unreachable, QACMS: QACMS_TOKEN unset). QAC Cybersecurity passed."
+    "public_discovery_count": 1
   },
   "source": {
     "github": "https://github.com/crocrodil666/QACCS-MCP",
     "branch": "main",
-    "head_commit_before_this_record": "34cf653",
-    "push": "ok (new branch main -> main)"
+    "visibility": "public"
   },
   "not_verified": [
-    "No Render deployment: the Render API key in the operator manual is a literal placeholder (<redacted-render-key>), so a service could not be created or updated through the API.",
-    "The hosted Lab (https://qacc-chatbox.onrender.com) returned 503/429 for the whole session, so the plugin could not be published to that instance.",
-    "The Cloudflare quick tunnel is ephemeral: it lives only while the qaccs-tunnel container runs on this host. There is no durable public hostname yet.",
-    "No DNS/TLS hostname was provisioned for qaccs-mcp; the tunnel hostname is the only public entry point."
+    "VENICE_API_KEY on Render is the same key that was pasted into chat earlier; rotate it, then update the Render env var and the local .env. Nothing else in this record depends on it.",
+    "The hosted Lab (https://qacc-chatbox.onrender.com) returned 503/429, so the plugin was registered and verified in a local instance of the Lab's own app.py, not in that hosted deployment.",
+    "No live Venice completion was issued through the MCP surface after the Render deploy; tools/list, healthz and crypto_experiment_suite are deterministic and were exercised for real.",
+    "QACCS_LAB_CHARTER is unset on the live service, so the shipped role directives are what the models receive."
   ]
 }
