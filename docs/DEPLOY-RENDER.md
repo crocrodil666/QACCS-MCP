@@ -1,14 +1,20 @@
 # Deploying QAC Cybersecurity to Render
 
-Status: **prepared, not executed.** The build host had no Render API key and no dashboard
-session, so no deployment was performed and `https://qaccs-mcp.onrender.com` is *not yet
-live*. The version-1.1.0 image (114 tools, doctrine + crypto surfaces) is untested on Render.
+Status: **not deployed to Render; live elsewhere.** The Render API key in the operator
+manual (`QAC Lab MCP Plugings.txt`) is a literal placeholder (`<redacted-render-key>`), so no
+service could be created or updated through `https://api.render.com/v1`. `https://qaccs-mcp.onrender.com`
+is therefore still *not* live.
 
-Production mode itself **was** exercised end to end on a local HTTP server: with
-`PRODUCTION_MODE=true` and `MCP_AUTH_TOKEN` set, an anonymous `tools/list` returns **401**,
-the bearer call returns **200 with 114 tools**, and `/healthz` reports
-`mode=production`, `auth=bearer required` plus the `MCP_ALLOW_ANONYMOUS` warning. The raw
-record is `evidence/production_mode.json`.
+The 1.1.0 image **is** running in production mode behind a public HTTPS host: a Cloudflare
+quick tunnel in front of the `qaccs-mcp:1.1.0` container. Through that public URL an
+anonymous `tools/list` returns **401**, the bearer call returns **200 with 114 tools**, and
+`/healthz` reports `mode=production`, `auth=bearer required`, `tools=114`, `version=1.1.0`
+with an empty `config_problems`. The Lab's own verifier handshakes it at **114/114 tools in
+0.5 s**. Raw records: `evidence/production_mode.json` (local run) and `evidence/lab_plugin.json`
+(public endpoint + Lab registration).
+
+The tunnel hostname is ephemeral — it changes on every restart and dies with the container.
+Set `PUBLIC_BASE_URL` to whatever hostname actually fronts the service.
 
 ## 0. Production environment (version 1.1.0)
 
@@ -110,15 +116,45 @@ curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H "Authorization: Bearer $M
 
 ## 4. Register the plugin in the QAC Lab
 
+The plugin directory works with just `POST /api/plugins` and an operator session token, but
+a plugin whose endpoint enforces a bearer token also needs the Lab to hold that token.
+`create_plugin` does not accept `token_env`, so the supported path is the Lab's **seeded
+spec** (the same mechanism QACMS uses): `url` from `QACCS_URL`, `token_env: "QACCS_TOKEN"`,
+and `QACCS_TOKEN` set in the Lab's own environment — the Lab then sends
+`Authorization: Bearer <QACCS_TOKEN>` and never exposes the value through `/api/plugins`.
+
 ```bash
+# 1. operator session (promo ANON = unlimited)
+curl -sS -X POST https://<lab-host>/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"qaccs","password":"<random>","promo":"ANON"}'      # -> .token
+
+# 2. publish the pointer (works even without the token wiring)
 curl -sS -X POST https://<lab-host>/api/plugins \
-  -H "X-Session-Token: <operator session token>" -H 'Content-Type: application/json' \
+  -H "X-Session-Token: <token>" -H 'Content-Type: application/json' \
   -d '{"name":"QAC Cybersecurity",
-       "description":"A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, code review, artifact analysis, telemetry, and reproducible skill discovery.",
-       "url":"https://qaccs-mcp.onrender.com/mcp","public":true}'
+       "description":"114-tool defensive cybersecurity research lab: agent-algorithm fusion, doctrine cycles 1-40, 20 crypto cycles, language middleware, code review, artifact analysis, telemetry.",
+       "url":"https://<public-host>/mcp",
+       "tor_wallet":"TOR1os3f7vcw4n3clhd2twdf6rbffvsjxofuonion","public":true}'
+
+# 3. exactly one public discovery for that plugin id (the verifier cites it)
+curl -sS -X POST https://<lab-host>/api/discoveries \
+  -H "X-Session-Token: <token>" -H 'Content-Type: application/json' \
+  -d '{"plugin_id":"plugin_qaccs_cyber","title":"...","summary":"...","visibility":"public"}'
+
+# 4. let the Lab handshake it
+curl -sS -X POST https://<lab-host>/api/plugins/plugin_qaccs_cyber/verify \
+  -H "X-Session-Token: <token>"
 ```
 
-The Lab bridge calls `ping`, `getHealth` and `askCaptain`; all three are mapped.
+Measured result (`evidence/lab_plugin.json`): `ok=true`, `tools=114`,
+`MCP handshake PASS (0.5 s)`, `Tool count PASS (114 live / 114 expected)`,
+`One public discovery PASS`.
+
+The Lab bridge calls `ping`, `get_server_info` (mapped from `getHealth`) and `askCaptain`
+(mapped to `ask_captain`). `ping` returns `data.tools`, which is the count the verifier
+reads. Session tokens live in the Lab's memory, so a redeploy invalidates them — re-register
+and re-run step 2 if you get 401 from the Lab.
 
 ## 5. Durable storage
 

@@ -29,9 +29,10 @@ Cirq 1.7.0, Node 24.19.0, Docker 29.8.0) and is reproducible with the command sh
 | Chartered fusion abilities 21–40 | **20/20** pass their own invariants | `python scripts/doctrine_cycles.py` |
 | Cryptographic cycles 1–20 | **20/20** pass their stated hypothesis | `python scripts/doctrine_cycles.py` |
 | Cross-language middleware | 7 targets generated and statically validated; **python and javascript executed and agree** | `pytest -k middleware` |
-| Production mode (local HTTP) | mode=production, anonymous `tools/list` → **401**, bearer → **200 with 114 tools** | `evidence/production_mode.json` |
+| Production mode (live HTTP) | `mode=production`, anonymous `tools/list` → **401**, bearer → **200 with 114 tools**, `config_problems` empty | `evidence/production_mode.json`, `evidence/lab_plugin.json` |
 | Live HTTP protocol | initialize, tools/list, 4 × tools/call, invalid-request rejection, SSE — **0 failures** | `python scripts/live_http_check.py` |
-| Docker image | 1.0.0 build: 975 MB, served the tool surface; **not rebuilt for 1.1.0** (`docker build` still works, the count in that image is 104) | `docker build -t qaccs-mcp:local .` |
+| Docker image | 1.1.0 rebuilt: **219 MB**, 114 tools at `/healthz`, production mode healthy | `docker build -t qaccs-mcp:1.1.0 .` |
+| QAC Lab plugin | published as `plugin_qaccs_cyber`; the Lab's own verifier returns **3/3 PASS, 114/114 tools in 0.5 s** | `evidence/lab_plugin.json` |
 | Venice model IDs | endpoint HTTP 200, **142 models**, both IDs present, all three roles answered "READY" | `python scripts/probe_models.py` |
 | Seeded telemetry pattern | precision **1.0**, recall **1.0**, 0 false positives on clean captures | `python scripts/e2e_demo.py` |
 | Code review fixtures | 26 findings across Python/Rust/JS, **0 false positives** on benign fixtures | `pytest tests/test_engine.py -q` |
@@ -358,13 +359,15 @@ versions a run used, so any result can be tied to the exact code that produced i
 
 | Gap | Status |
 |---|---|
-| **Render deployment** | `Dockerfile` + `render.yaml` ready; **not deployed** — no `RENDER_API_KEY` in this environment and no dashboard session. `plugin/manifest.json` points at `https://qaccs-mcp.onrender.com`. See `docs/DEPLOY-RENDER.md`. |
-| **Production mode** | Implemented (`PRODUCTION_MODE`, `auth_enforced`, `config_problems`) and **unit-tested, but never activated on a live host** — that needs a real `MCP_AUTH_TOKEN` and a deployment. |
+| **Render deployment** | `Dockerfile` + `render.yaml` are still **not deployed**: the Render API key in the operator manual is a literal placeholder (`<redacted-render-key>`), so no service could be created or updated through the API. The server is instead **live** behind a Cloudflare quick tunnel in production mode. See `docs/DEPLOY-RENDER.md`. |
+| **Production mode** | **Activated on a live public host this session**: `PRODUCTION_MODE=true`, anonymous `tools/list` → 401, bearer → 200 with 114 tools, verified through the public tunnel and again by the Lab. |
 | **Kali Linux workstation** | `kali/setup-kali.sh` provided (150+ packages); **unverified** — no hypervisor on the build host. |
 | **Rust worker** | Toolchain present (cargo 1.99.1) but the **MSVC linker is missing**, so the worker compiles and fails at link. Reported as a build failure with the linker error, never simulated. Python ↔ JavaScript parity is verified. |
 | **Middleware targets** | TypeScript, Go, Rust, Lua and C are **generated and statically validated only**; no runtime for them exists here, and `agreement` is `null` rather than `true`. |
-| **Docker image** | The 975 MB image was built for 1.0.0 (104 tools). Not rebuilt after the doctrine and crypto work; `docker build` is unchanged but untested at 1.1.0. |
-| **GitHub push** | The repo is private and no credential is stored on the build host (`git ls-remote` → *Repository not found*). Commits are local; push with your PAT. |
+| **Docker image** | Rebuilt at 1.1.0: 219 MB, `/healthz` reports 114 tools and `mode=production` when the production env vars are set. |
+| **GitHub push** | **Done**: the code is at `https://github.com/crocrodil666/QACCS-MCP` (private, branch `main`). The earlier `OneNessTORBlockchain/QACCS-MCP` remote does not exist and was replaced. |
+| **Public hostname** | The live host is a **Cloudflare quick tunnel** (`trycloudflare.com`), so the URL changes every time the tunnel restarts and dies with the container. A durable hostname needs Render (blocked above) or another always-on host. |
+| **Hosted Lab** | `https://qacc-chatbox.onrender.com` returned **503/429 for the whole session**, so the plugin is registered and verified in a Lab instance running the same `app.py` (`evidence/lab_plugin.json`), not in that particular deployment. |
 | **"Breakthrough"** | Not achieved and not claimed. Arm A beats every agent arm; Cirq does not beat exhaustive search. The 40 doctrine cycles are **identity checks and toy-scale crypto**, not a new capability class. |
 | **Venice key** | The pasted key is in plain-text chat history — **rotate it** and re-enter it only through Render env vars. |
 
@@ -372,13 +375,15 @@ versions a run used, so any result can be tied to the exact code that produced i
 
 ## Push to your repository
 
+Already done for 1.1.0 — the code lives at `https://github.com/crocrodil666/QACCS-MCP`:
+
 ```powershell
 cd qaccs-mcp
 git add -A
 git commit -m "QAC Cybersecurity 1.1.0: capability doctrine (cycles 1-40), 20 crypto cycles, language middleware"
 git branch -M main
-git remote add origin https://github.com/OneNessTORBlockchain/QACCS-MCP.git
-git push -u origin main      # paste the PAT as the password when prompted
+git remote set-url origin https://github.com/crocrodil666/QACCS-MCP.git
+git push -u origin main      # a stored credential is used; paste a PAT if prompted
 ```
 
 The repository contains **no API keys**. Set `VENICE_API_KEY` in Render → Environment.
@@ -390,7 +395,9 @@ The repository contains **no API keys**. Set `VENICE_API_KEY` in Render → Envi
 `evidence/` holds the raw records: `doctrine_run.json` (all 60 cycles: 20 verified, 20 fusion
 abilities, 20 crypto experiments, plus the middleware matrix), `model_check.json` (provider
 verification), `live_http.json` (protocol transcript), `e2e_report.json` (9-step demonstration
-with every payload), `server_stdout.log` (uvicorn log from the live check).
+with every payload), `server_stdout.log` (uvicorn log from the live check),
+`production_mode.json` (local production-mode run) and `lab_plugin.json` (the live public
+endpoint, the Lab plugin id and the Lab's own verify output).
 
 License: proprietary, OneNess Technologies.
 

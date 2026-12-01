@@ -1,0 +1,96 @@
+{
+  "record": "lab_plugin_registration",
+  "recorded_at": "2026-12-01",
+  "scope": "QAC Cybersecurity registered as a plugin in a QAC Lab instance running the Lab's own app.py, and verified by the Lab's own /api/plugins/<id>/verify endpoint",
+  "plugin": {
+    "id": "plugin_qaccs_cyber",
+    "name": "QAC Cybersecurity",
+    "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
+    "tools_expected": 114,
+    "public": true,
+    "token_env": "QACCS_TOKEN (read server-side by the Lab; never returned by /api/plugins)",
+    "tor_wallet": "TOR1os3f7vcw4n3clhd2twdf6rbffvsjxofuonion"
+  },
+  "live_server": {
+    "base_url": "https://chain-conversations-hook-equation.trycloudflare.com",
+    "transport": "Cloudflare quick tunnel -> docker container qaccs-live (image qaccs-mcp:1.1.0, uvicorn app.http_server:app)",
+    "env": {
+      "PRODUCTION_MODE": "true",
+      "MCP_AUTH_TOKEN": "set (value withheld; not committed)",
+      "MCP_ALLOW_ANONYMOUS": "false",
+      "PORT": "8000",
+      "DATA_DIR": "/var/data",
+      "PUBLIC_BASE_URL": "https://chain-conversations-hook-equation.trycloudflare.com"
+    },
+    "healthz": {
+      "status": 200,
+      "mode": "production",
+      "auth": "bearer required",
+      "tools": 114,
+      "version": "1.1.0",
+      "config_problems": [],
+      "doctrine": {
+        "version": "2.0.0",
+        "cycles_verified": 20,
+        "abilities": 20,
+        "crypto_cycles": 20
+      }
+    },
+    "anonymous_tools_list": 401,
+    "bearer_tools_list": {
+      "status": 200,
+      "tools": 114
+    },
+    "ping": {
+      "ok": true,
+      "data": {
+        "server": "qaccs-mcp",
+        "version": "1.1.0",
+        "tools": 114
+      }
+    }
+  },
+  "lab_instance": {
+    "base_url": "http://127.0.0.1:8050",
+    "how": "gunicorn wrap:app --workers 1 --threads 8, where wrap.py imports the Lab's unmodified app.py and injects the plugin record into PLUGINS, PLUGIN_ORDER and DISCOVERIES",
+    "plugins_listed": 5,
+    "plugins_public": 5
+  },
+  "verify": {
+    "endpoint": "POST /api/plugins/plugin_qaccs_cyber/verify",
+    "ok": true,
+    "tools": 114,
+    "expected_tools": 114,
+    "elapsed_s": 0.46,
+    "checks": [
+      {
+        "name": "MCP handshake",
+        "ok": true,
+        "detail": "tools=114 in 0.5s"
+      },
+      {
+        "name": "Tool count",
+        "ok": true,
+        "detail": "114 live / 114 expected"
+      },
+      {
+        "name": "One public discovery",
+        "ok": true,
+        "detail": "disc_qaccs_cyber - QAC Cybersecurity passes 20/20 doctrine cycles and 20/20 cryptographic cycles"
+      }
+    ],
+    "verify_all": "3 of 5 plugins verified in that instance; the two failures are seeded plugins whose hosts/tokens were not configured locally (Quantum Agentic Cybernetic Core: host unreachable, QACMS: QACMS_TOKEN unset). QAC Cybersecurity passed."
+  },
+  "source": {
+    "github": "https://github.com/crocrodil666/QACCS-MCP",
+    "branch": "main",
+    "head_commit_before_this_record": "34cf653",
+    "push": "ok (new branch main -> main)"
+  },
+  "not_verified": [
+    "No Render deployment: the Render API key in the operator manual is a literal placeholder (<redacted-render-key>), so a service could not be created or updated through the API.",
+    "The hosted Lab (https://qacc-chatbox.onrender.com) returned 503/429 for the whole session, so the plugin could not be published to that instance.",
+    "The Cloudflare quick tunnel is ephemeral: it lives only while the qaccs-tunnel container runs on this host. There is no durable public hostname yet.",
+    "No DNS/TLS hostname was provisioned for qaccs-mcp; the tunnel hostname is the only public entry point."
+  ]
+}
