@@ -151,6 +151,15 @@ Measured result (`evidence/lab_plugin.json`): `ok=true`, `tools=114`,
 `MCP handshake PASS (0.5 s)`, `Tool count PASS (114 live / 114 expected)`,
 `One public discovery PASS`.
 
+`docs/lab_plugin_wrap.py` reproduces that registration without touching the Lab
+checkout — it injects the plugin record (including `token_env`) into the Lab's
+registries and exposes the Lab's own app:
+
+```bash
+QACCS_URL=https://<public-host> QACCS_TOKEN=<token> \
+PYTHONPATH=/app:/wrap gunicorn wrap:app -w 1 --threads 8 -b 0.0.0.0:10000
+```
+
 The Lab bridge calls `ping`, `get_server_info` (mapped from `getHealth`) and `askCaptain`
 (mapped to `ask_captain`). `ping` returns `data.tools`, which is the count the verifier
 reads. Session tokens live in the Lab's memory, so a redeploy invalidates them — re-register

@@ -4,16 +4,18 @@
   "publisher": "OneNess Technologies",
   "version": "1.1.0",
   "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
-  "base_url": "https://qaccs-mcp.onrender.com",
-  "url": "https://qaccs-mcp.onrender.com/mcp",
-  "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
-  "health_endpoint": "https://qaccs-mcp.onrender.com/healthz",
+  "base_url": "https://chain-conversations-hook-equation.trycloudflare.com",
+  "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
+  "mcp_endpoint": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
+  "health_endpoint": "https://chain-conversations-hook-equation.trycloudflare.com/healthz",
+  "planned_url": "https://qaccs-mcp.onrender.com",
+  "hosting_note": "Live now behind a Cloudflare quick tunnel in PRODUCTION_MODE (anonymous tools/list -> 401, bearer -> 200 with 114 tools). The tunnel hostname changes when the tunnel restarts; the Render hostname above is the intended durable address once a Render API key is available.",
   "transport": "streamable-http",
   "protocol": "2025-06-18",
   "auth": {
-    "type": "bearer-optional",
+    "type": "bearer-required",
     "header": "Authorization: Bearer <MCP_AUTH_TOKEN>",
-    "note": "Public read-only tools are reachable without a header so the QAC Lab chat bridge can install the plugin. Set MCP_AUTH_TOKEN and MCP_ALLOW_ANONYMOUS=false for a closed deployment."
+    "note": "The live endpoint runs with PRODUCTION_MODE=true: every /mcp call needs the bearer, and the QAC Lab reads it server-side from QACCS_TOKEN. Set MCP_ALLOW_ANONYMOUS=true only for marketplace probing without a token."
   },
   "models": {
     "provider": "Venice.ai",
@@ -46,7 +48,7 @@
   "skills": 0,
   "public": true,
   "license": "Proprietary - OneNess Technologies",
-  "homepage": "https://github.com/OneNessTORBlockchain/QACCS-MCP",
+  "homepage": "https://github.com/crocrodil666/QACCS-MCP",
   "support": "bspgrowtech@gmail.com",
   "features": [
     "114 MCP tools and a 253-tool Hermes toolbelt",
@@ -70,13 +72,13 @@
     "network": "Only the configured Venice endpoint is contacted."
   },
   "install": {
-    "marketplace": "Publish this manifest in the QAC Lab Plugins directory (public=true) pointing url at the /mcp endpoint.",
-    "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public}",
+    "marketplace": "Published in the QAC Lab Plugins directory as plugin_qaccs_cyber (public=true). The Lab's verifier returns 3/3 PASS at 114 tools.",
+    "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public}. Because this endpoint enforces a bearer, also add the plugin to the Lab's seeded specs with token_env: \"QACCS_TOKEN\" and set QACCS_TOKEN in the Lab environment - create_plugin does not accept token_env.",
     "direct_client": {
       "transport": "streamable-http",
-      "url": "https://qaccs-mcp.onrender.com/mcp",
+      "url": "https://chain-conversations-hook-equation.trycloudflare.com/mcp",
       "headers": {"Authorization": "Bearer <MCP_AUTH_TOKEN>"},
-      "example": "curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
+      "example": "curl -sS -X POST https://chain-conversations-hook-equation.trycloudflare.com/mcp -H 'Authorization: Bearer $MCP_AUTH_TOKEN' -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
     }
   }
 }
