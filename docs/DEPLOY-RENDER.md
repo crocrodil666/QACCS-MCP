@@ -1,7 +1,35 @@
 # Deploying QAC Cybersecurity to Render
 
-Status: **prepared, not executed.** The build host had no Render API key, so no
-deployment was performed and `https://qaccs-mcp.onrender.com` is *not yet live*.
+Status: **prepared, not executed.** The build host had no Render API key and no dashboard
+session, so no deployment was performed and `https://qaccs-mcp.onrender.com` is *not yet
+live*. The version-1.1.0 image (114 tools, doctrine + crypto surfaces) is untested on Render.
+
+## 0. Production environment (version 1.1.0)
+
+Set these before the first production deploy. `PRODUCTION_MODE=true` makes the server
+require a bearer token even when `MCP_ALLOW_ANONYMOUS` is set, and `/healthz` reports
+`config_problems` if anything is missing.
+
+| Variable | Value | Why |
+|---|---|---|
+| `PRODUCTION_MODE` | `true` | locks the endpoint, sets `auth_enforced` |
+| `MCP_AUTH_TOKEN` | long random string | required in production; rotate per environment |
+| `MCP_ALLOW_ANONYMOUS` | `false` | ignored while production mode is on, kept explicit |
+| `VENICE_API_KEY` | *(secret)* | the only credential; never committed |
+| `VENICE_BASE_URL` | `https://api.venice.ai/api/v1` | provider endpoint |
+| `VENICE_MODEL_1` / `VENICE_MODEL_2` | `glm-5-3-flash-uncensored` / `deepseek-v4-1-flash-1017-uncensored` | proposer / critic, verbatim IDs |
+| `CAPTAIN_MODEL` | `glm-5-3-flash-uncensored` | Almo 0.1 captain pin |
+| `DATA_DIR` | `/var/data` | Render disk mount |
+| `PUBLIC_BASE_URL` | `https://qaccs-mcp.onrender.com` | advertised MCP endpoint |
+| `PORT` | `8000` | Render injects it, the app honours it |
+
+Verify the locked mode locally before deploying:
+
+```powershell
+$env:PRODUCTION_MODE="true"; $env:MCP_AUTH_TOKEN="test-token"; $env:MCP_ALLOW_ANONYMOUS="true"
+python -c "from app.config import SETTINGS; print(SETTINGS.deployment_mode, SETTINGS.auth_enforced, SETTINGS.config_problems)"
+# production True ['PRODUCTION_MODE is on but MCP_ALLOW_ANONYMOUS is true']  (or just the key warning)
+```
 
 ## 1. Push the repository
 
@@ -55,7 +83,24 @@ curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H 'Content-Type: applicatio
   | jq '.result.structuredContent.data.presence'
 ```
 
-Expected: `ok: true`, `tools: 104`, `presence` showing `proposer/critic/captain: true`.
+Expected: `ok: true`, `tools: 114`, `presence` showing `proposer/critic/captain: true`, and
+`doctrine` showing `cycles_verified: 20`, `abilities: 20`, `crypto_cycles: 20`. With
+`PRODUCTION_MODE=true`, an unauthenticated call must return HTTP 401 — verify that too:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://qaccs-mcp.onrender.com/mcp \
+  -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":9,"method":"tools/list"}'
+# expect 401 in production mode, 200 in open mode
+```
+
+Run the new surfaces once the service is live:
+
+```bash
+curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H "Authorization: Bearer $MCP_AUTH_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"crypto_experiment_suite","arguments":{}}}' \
+  | jq '.result.structuredContent.summary'
+```
 
 ## 4. Register the plugin in the QAC Lab
 

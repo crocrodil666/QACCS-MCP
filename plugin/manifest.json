@@ -2,8 +2,8 @@
   "name": "QAC Cybersecurity",
   "slug": "qac-cybersecurity",
   "publisher": "OneNess Technologies",
-  "version": "1.0.0",
-  "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, code review, artifact analysis, telemetry, and reproducible skill discovery.",
+  "version": "1.1.0",
+  "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
   "base_url": "https://qaccs-mcp.onrender.com",
   "url": "https://qaccs-mcp.onrender.com/mcp",
   "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
@@ -26,12 +26,22 @@
     "captain_note": "Almo 0.1 captain is pinned to glm-5-3-flash-uncensored",
     "substitution": "none - IDs are passed through verbatim"
   },
-  "tools": 104,
-  "agent_tools": 212,
-  "lab_bridge_aliases": ["ping", "getHealth", "askCaptain"],
+  "tools": 114,
+  "agent_tools": 253,
+  "lab_bridge_aliases": ["ping", "getHealth", "askCaptain", "getDoctrine"],
+  "doctrine": {
+    "version": "2.0.0",
+    "verified_cycles": 20,
+    "chartered_abilities": 20,
+    "crypto_cycles": 20,
+    "middleware_targets": ["c", "go", "javascript", "lua", "python", "rust", "typescript"],
+    "executed_here": ["python", "javascript"],
+    "note": "Cycles 1-20 verified by deterministic validators; cycles 21-40 chartered and executable via fusion_ability_suite; 20 cryptographic cycles runnable via crypto_experiment_suite. Exploration is unbounded, claims are bounded."
+  },
   "categories": [
     "code-review", "artifacts", "telemetry", "quantum", "graphs", "fusion",
-    "interop", "skills", "discovery-board", "benchmark", "agents"
+    "interop", "skills", "discovery-board", "benchmark", "agents", "crypto",
+    "doctrine", "middleware"
   ],
   "skills": 0,
   "public": true,
@@ -39,7 +49,11 @@
   "homepage": "https://github.com/OneNessTORBlockchain/QACCS-MCP",
   "support": "bspgrowtech@gmail.com",
   "features": [
-    "104 MCP tools and a 212-tool Hermes toolbelt",
+    "114 MCP tools and a 253-tool Hermes toolbelt",
+    "Capability doctrine: 20 verified cycles, 20 chartered fusion abilities, 20 crypto cycles",
+    "Cycle 10 performs a real SHA-256 length-extension forgery and shows HMAC survives it",
+    "Cycle 17 runs a full CBC padding-oracle decryption and reports its query count",
+    "One operator IR compiled to Python, JavaScript, TypeScript, Go, Rust, Lua and C",
     "Versioned execution graphs: agent as data, as operator, as author",
     "Fusion of states, operators and graphs; coupled vs independent execution",
     "Cirq superposition, CHSH entanglement witness and teleportation fidelity",

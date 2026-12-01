@@ -7,7 +7,7 @@
       "title": "QAC Cybersecurity",
       "version": "1.0.0",
       "publisher": "OneNess Technologies",
-      "tools": 104,
+      "tools": 114,
       "models": {
         "provider": "Venice.ai",
         "base_url": "https://api.venice.ai/api/v1",
@@ -27,16 +27,24 @@
       "public_base_url": "http://127.0.0.1:8027",
       "storage": {
         "db_path": "C:\\Users\\KATHY\\.cline\\data\\workspaces\\chat\\qaccs-mcp\\data\\qaccs.sqlite3",
-        "db_bytes": 98304,
+        "db_bytes": 143360,
         "runs": 2,
         "events": 10,
-        "discoveries": 16,
-        "skills": 10,
+        "discoveries": 36,
+        "skills": 22,
         "graph_versions": 0
       },
-      "skills": 7,
-      "discoveries": 16,
+      "skills": 15,
+      "discoveries": 36,
       "auth": "bearer optional",
+      "mode": "development",
+      "config_problems": [],
+      "doctrine": {
+        "version": "2.0.0",
+        "cycles_verified": 20,
+        "abilities": 20,
+        "crypto_cycles": 20
+      },
       "started": true
     },
     "initialize": {
@@ -56,14 +64,14 @@
             "title": "QAC Cybersecurity",
             "version": "1.0.0"
           },
-          "instructions": "QAC Cybersecurity (qaccs-mcp v1.0.0) by OneNess Technologies. A defensive cybersecurity research lab for agent-algorithm fusion, dynamic graph construction, Cirq experiments, generated-code review, local artifact analysis, offline telemetry triage and reproducible skill discovery. Roles: proposer=glm-5-3-flash-uncensored, critic=deepseek-v4-1-flash-1017-uncensored, captain=glm-5-3-flash-uncensored (live Venice models). Deterministic validators and held-out fixtures decide pass/fail - never a model. Every finding can be reproduced, installed as a versioned skill and linked to the Discovery Board. Defensive use only: analyze code and fixtures you own."
+          "instructions": "QAC Cybersecurity (qaccs-mcp v1.0.0) by OneNess Technologies. A defensive cybersecurity research lab for agent-algorithm fusion, dynamic graph construction, Cirq experiments, generated-code review, local artifact analysis, offline telemetry triage and reproducible skill discovery. Capability doctrine: cycles 1-20 are verified by deterministic validators, cycles 21-40 are chartered and executable (fusion abilities), and 20 cryptographic experiment cycles are runnable. The capability space is treated as limitless and largely unexplored: invent new computations, fusion laws and cross-language middleware, but never report a result a validator did not produce. Roles: proposer=glm-5-3-flash-uncensored, critic=deepseek-v4-1-flash-1017-uncensored, captain=glm-5-3-flash-uncensored (live Venice models). Deterministic validators and held-out fixtures decide pass/fail - never a model. Every finding can be reproduced, installed as a versioned skill and linked to the Discovery Board. Defensive use only: analyze code and fixtures you own."
         }
       },
       "session": "qaccs-stateless"
     },
     "tools_list": {
       "status": 200,
-      "count": 104,
+      "count": 114,
       "sample": [
         "rule_py_eval",
         "rule_py_exec",

@@ -70,6 +70,7 @@ class Settings:
     venice_timeout: float = float(os.environ.get("VENICE_TIMEOUT", "90"))
     venice_max_tokens: int = int(os.environ.get("VENICE_MAX_TOKENS", "1600"))
     allow_live_models: bool = _bool("ALLOW_LIVE_MODELS", True)
+    production_mode: bool = _bool("PRODUCTION_MODE", False)
 
     sandbox_seconds: int = int(os.environ.get("SANDBOX_SECONDS", "20"))
     max_fixture_bytes: int = int(os.environ.get("MAX_FIXTURE_BYTES", str(4 * 1024 * 1024)))
@@ -90,6 +91,29 @@ class Settings:
     @property
     def models_configured(self) -> bool:
         return bool(self.venice_api_key) and self.allow_live_models
+
+    @property
+    def auth_enforced(self) -> bool:
+        """Production deployments lock the endpoint; open mode is explicitly opt-in."""
+        if self.production_mode:
+            return True
+        return bool(self.mcp_auth_token) and not self.allow_anonymous
+
+    @property
+    def deployment_mode(self) -> str:
+        return "production" if self.production_mode else "development"
+
+    @property
+    def config_problems(self) -> list[str]:
+        """Configuration that would make a production deployment unsafe or useless."""
+        problems: list[str] = []
+        if self.production_mode and not self.mcp_auth_token:
+            problems.append("PRODUCTION_MODE is on but MCP_AUTH_TOKEN is empty")
+        if self.production_mode and self.allow_anonymous:
+            problems.append("PRODUCTION_MODE is on but MCP_ALLOW_ANONYMOUS is true")
+        if not self.venice_api_key:
+            problems.append("VENICE_API_KEY is not set (models run offline)")
+        return problems
 
     def ensure_dirs(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)

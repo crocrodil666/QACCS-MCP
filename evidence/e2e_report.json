@@ -66,7 +66,7 @@
     {
       "step": "3. independent reproduction (separate process)",
       "passed": true,
-      "detail": "pid 31968, identical finding ids: True",
+      "detail": "pid 14804, identical finding ids: True",
       "payload": {
         "ok": true,
         "data": {
@@ -79,7 +79,7 @@
           ],
           "stable_across_calls": true,
           "recall": 1.0,
-          "pid": 31968
+          "pid": 14804
         }
       }
     },
@@ -161,6 +161,94 @@
           "skill_path_exists": true,
           "linked": "cloud-read-burst-detector@1.0.0",
           "installed_skills": [
+            {
+              "name": "test-rollback-5f3cf9",
+              "version": "1.0.0",
+              "discovery_id": "disc-c56fb0ad03",
+              "description": "Verified detector from discovery disc-c56fb0ad03",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-02c9f3",
+              "version": "1.0.0",
+              "discovery_id": "disc-ee4b4aa0d3",
+              "description": "Verified detector from discovery disc-ee4b4aa0d3",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-f24a4e",
+              "version": "1.0.0",
+              "discovery_id": "disc-30fd37a02a",
+              "description": "Verified detector from discovery disc-30fd37a02a",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-bc3257",
+              "version": "1.0.0",
+              "discovery_id": "disc-8e952f6d4c",
+              "description": "Verified detector from discovery disc-8e952f6d4c",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-40fc59",
+              "version": "1.0.0",
+              "discovery_id": "disc-2a49f32785",
+              "description": "Verified detector from discovery disc-2a49f32785",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-98cd73",
+              "version": "1.0.0",
+              "discovery_id": "disc-c3882a6fab",
+              "description": "Verified detector from discovery disc-c3882a6fab",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-00750a",
+              "version": "1.0.0",
+              "discovery_id": "disc-187bc6f682",
+              "description": "Verified detector from discovery disc-187bc6f682",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-859682",
+              "version": "1.0.0",
+              "discovery_id": "disc-2e787a4406",
+              "description": "Verified detector from discovery disc-2e787a4406",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
             {
               "name": "cloud-read-burst-detector",
               "version": "1.0.0",
@@ -279,8 +367,8 @@
     "failed": 0,
     "discovery_id": "disc-9c93de46e9",
     "skill": "cloud-read-burst-detector@1.0.0",
-    "mcp_tools": 104,
-    "agent_tools": 212,
+    "mcp_tools": 114,
+    "agent_tools": 253,
     "best_arm": "A",
     "benchmark_means": {
       "A": 1.0,

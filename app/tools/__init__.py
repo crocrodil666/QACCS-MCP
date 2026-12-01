@@ -14,5 +14,5 @@ def env(summary: str, data: dict[str, Any] | None = None, chart: Any = None,
                         warnings=warnings or [], next_steps=next_steps or []).model_dump()
 
 
-from . import cyber_tools, graph_tools, lab, models_tools, quantum_tools  # noqa: E402,F401
-from . import skill_tools  # noqa: E402,F401
+from . import cyber_tools, doctrine_tools, graph_tools, lab, models_tools  # noqa: E402,F401
+from . import quantum_tools, skill_tools  # noqa: E402,F401

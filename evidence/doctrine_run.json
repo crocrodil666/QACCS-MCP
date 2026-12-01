@@ -1,0 +1,1307 @@
+{
+  "generated_at": "2026-12-01T21:37:42Z",
+  "doctrine_version": "2.0.0",
+  "runtime_seconds": 10.828,
+  "verified_cycles": [
+    {
+      "cycle": 1,
+      "domain": "classical",
+      "method": "XOR reversible transformation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 2,
+      "domain": "classical",
+      "method": "Modular translation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 3,
+      "domain": "classical",
+      "method": "Bit rotation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 4,
+      "domain": "classical",
+      "method": "Modular multiplication",
+      "result": "PASS"
+    },
+    {
+      "cycle": 5,
+      "domain": "classical",
+      "method": "Nibble exchange",
+      "result": "PASS"
+    },
+    {
+      "cycle": 6,
+      "domain": "classical",
+      "method": "Gray-code representation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 7,
+      "domain": "classical",
+      "method": "Feistel permutation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 8,
+      "domain": "agent",
+      "method": "Agent history digest",
+      "result": "PASS"
+    },
+    {
+      "cycle": 9,
+      "domain": "agent",
+      "method": "Collective agent communication",
+      "result": "PASS"
+    },
+    {
+      "cycle": 10,
+      "domain": "elliptic",
+      "method": "Elliptic-curve reflection",
+      "result": "PASS"
+    },
+    {
+      "cycle": 11,
+      "domain": "elliptic",
+      "method": "Elliptic-curve nonsingularity",
+      "result": "PASS"
+    },
+    {
+      "cycle": 12,
+      "domain": "quantum",
+      "method": "Hadamard reversal",
+      "result": "PASS"
+    },
+    {
+      "cycle": 13,
+      "domain": "quantum",
+      "method": "Pauli-X reversal",
+      "result": "PASS"
+    },
+    {
+      "cycle": 14,
+      "domain": "quantum",
+      "method": "Pauli-Z phase control",
+      "result": "PASS"
+    },
+    {
+      "cycle": 15,
+      "domain": "quantum",
+      "method": "Bell-state normalization",
+      "result": "PASS"
+    },
+    {
+      "cycle": 16,
+      "domain": "quantum",
+      "method": "Bell-state correlation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 17,
+      "domain": "quantum",
+      "method": "GHZ-state normalization",
+      "result": "PASS"
+    },
+    {
+      "cycle": 18,
+      "domain": "quantum",
+      "method": "CNOT transformation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 19,
+      "domain": "quantum",
+      "method": "Quantum SWAP permutation",
+      "result": "PASS"
+    },
+    {
+      "cycle": 20,
+      "domain": "quantum",
+      "method": "Five-byte erasure control",
+      "result": "PASS"
+    }
+  ],
+  "fusion_abilities": {
+    "rows": [
+      {
+        "ability": "state_feistel_seal",
+        "name": "State Feistel seal",
+        "cycle": 21,
+        "domain": "classical+crypto",
+        "metrics": {
+          "round_trips": 200,
+          "trials": 200,
+          "avalanche_fraction": 0.4375
+        },
+        "checks": {
+          "round_trip_exact": true,
+          "avalanche_above_0.25": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography"
+      },
+      {
+        "ability": "entropy_weighted_fusion",
+        "name": "Entropy-weighted fusion",
+        "cycle": 22,
+        "domain": "agent+information",
+        "metrics": {
+          "weights": [
+            0.360867,
+            0.327411,
+            0.311721
+          ],
+          "entropy_weighted_accuracy": 0.75,
+          "flat_mean_accuracy": 0.75,
+          "fused_min": 0.055769,
+          "fused_max": 0.898513
+        },
+        "checks": {
+          "weights_sum_to_one": true,
+          "values_in_unit_interval": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography; both rules are scored, the winner is whatever the validator measured"
+      },
+      {
+        "ability": "merkle_graph_attestation",
+        "name": "Merkle graph attestation",
+        "cycle": 23,
+        "domain": "agent+ledger",
+        "metrics": {
+          "root": "fff6d8888952ea47fcf6942207591408",
+          "leaves": 5,
+          "proof_len": 3,
+          "proof_verifies": true,
+          "tampered_leaf_verifies": false,
+          "tampered_sibling_verifies": false
+        },
+        "checks": {
+          "proof_verifies": true,
+          "tampered_leaf_rejected": true,
+          "tampered_sibling_rejected": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography"
+      },
+      {
+        "ability": "homomorphic_score_sum",
+        "name": "Homomorphic score sum",
+        "cycle": 24,
+        "domain": "crypto+fusion",
+        "metrics": {
+          "modulus_bits": 12,
+          "ciphertext_a": 20483,
+          "ciphertext_b": 73455,
+          "decrypt_sum": 8,
+          "decrypt_scalar_multiple": 6,
+          "ciphertexts_differ_for_same_plaintext": true
+        },
+        "checks": {
+          "sum_is_exact": true,
+          "scalar_multiple_is_exact": true,
+          "encryption_is_randomised": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography"
+      },
+      {
+        "ability": "schnorr_oneness_proof",
+        "name": "Schnorr oneness proof",
+        "cycle": 25,
+        "domain": "crypto+agent",
+        "metrics": {
+          "group_order_bits": 4,
+          "commitment": 8,
+          "challenge": 8,
+          "response": 4,
+          "honest_accepts": true,
+          "wrong_witness_accepts": false,
+          "tampered_accepts": false,
+          "cross_message_collisions_of_40": 1,
+          "cross_message_collision_rate": 0.025,
+          "chance_rate_for_this_group": 0.0909
+        },
+        "checks": {
+          "honest_prover_accepted": true,
+          "wrong_witness_rejected": true,
+          "tampered_response_rejected": true,
+          "cross_message_collisions_within_bound": true
+        },
+        "passed": true,
+        "note": "toy group of order 11: a replayed signature matches a different message with probability 1/11 by construction, so the measured collision rate is reported instead of being asserted to be zero"
+      },
+      {
+        "ability": "shamir_state_split",
+        "name": "Shamir state split",
+        "cycle": 26,
+        "domain": "crypto+collective",
+        "metrics": {
+          "threshold": 3,
+          "shares": 5,
+          "secret": 2,
+          "subsets_of_3": 10,
+          "reconstructed_exactly": 10,
+          "subsets_of_2": 10,
+          "two_share_matches_secret": 0
+        },
+        "checks": {
+          "all_three_share_subsets_exact": true,
+          "no_two_share_subset_exact": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography"
+      },
+      {
+        "ability": "quantum_random_beacon",
+        "name": "Quantum random beacon",
+        "cycle": 27,
+        "domain": "quantum",
+        "metrics": {
+          "shots": 256,
+          "ones": 141,
+          "monobit_z": 1.625,
+          "runs": 130,
+          "expected_runs": 129.0,
+          "runs_z": 0.125,
+          "bell_outcomes_correlated": true,
+          "circuit": "0: \u2500\u2500\u2500H\u2500\u2500\u2500@\u2500\u2500\u2500M('m')\u2500\u2500\u2500 |           \u2502   \u2502 | 1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500X\u2500\u2500\u2500M\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+        },
+        "checks": {
+          "monobit_within_1_percent": true,
+          "runs_within_1_percent": true,
+          "bell_outcomes_correlated": true
+        },
+        "passed": true,
+        "note": "simulated Bell circuit (Cirq state-vector sampling with a fixed seed); a 1% two-sided normal band is used for both statistics"
+      },
+      {
+        "ability": "cross_language_parity",
+        "name": "Cross-language parity",
+        "cycle": 28,
+        "domain": "middleware",
+        "metrics": {
+          "ir_ops": [
+            "clean",
+            "scale",
+            "threshold"
+          ],
+          "values_in": [
+            -0.2,
+            0.0,
+            0.34,
+            0.5,
+            0.87,
+            1.4
+          ],
+          "python": [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "javascript": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "reference": [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "python_mode": "executed",
+          "javascript_mode": "executed",
+          "javascript_error": ""
+        },
+        "checks": {
+          "both_targets_executed": true,
+          "values_identical": true
+        },
+        "passed": true,
+        "note": "executed, not compiled: the generated sources were run in scrubbed subprocesses; only Python and JavaScript runtimes exist on this host"
+      },
+      {
+        "ability": "phase_encoded_fusion",
+        "name": "Phase-encoded fusion",
+        "cycle": 29,
+        "domain": "quantum+fusion",
+        "metrics": {
+          "p_one_constructive": 0.0,
+          "p_one_orthogonal": 0.485,
+          "p_one_anti_phase": 1.0,
+          "shots": 400
+        },
+        "checks": {
+          "constructive_keeps_branch": true,
+          "anti_phase_flips_branch": true,
+          "orthogonal_splits_branch": true
+        },
+        "passed": true,
+        "note": "simulated single-qubit interference (Cirq, fixed seed); the fusion weight is the phase, the decision is the measured branch"
+      },
+      {
+        "ability": "byzantine_median_consensus",
+        "name": "Byzantine median consensus",
+        "cycle": 30,
+        "domain": "agent+robustness",
+        "metrics": {
+          "workers": 7,
+          "honest_workers": 4,
+          "byzantine_workers": 3,
+          "median_accuracy": 1.0,
+          "mean_accuracy": 0.0,
+          "median_scores": [
+            0.2774,
+            0.7146,
+            0.327,
+            0.7534
+          ],
+          "control_two_outliers_median_accuracy": 1.0,
+          "control_two_outliers_mean_accuracy": 1.0
+        },
+        "checks": {
+          "median_recovers_truth": true,
+          "median_beats_mean": true,
+          "two_outlier_control_survives_mean": true
+        },
+        "passed": true,
+        "note": "three of seven workers report saturated extremes: a minority defeats the mean but not the median, which is the median's breakdown point. The run also measures the two-outlier control, where the mean still survives"
+      },
+      {
+        "ability": "reversible_fusion_ledger",
+        "name": "Reversible fusion ledger",
+        "cycle": 31,
+        "domain": "ledger",
+        "metrics": {
+          "steps": 4,
+          "chain_head": 2953145361,
+          "intact": true,
+          "tamper_index": 1,
+          "reversed_state": 0
+        },
+        "checks": {
+          "chain_verifies": true,
+          "tamper_localised_to_index_1": true,
+          "reverse_reaches_origin": true
+        },
+        "passed": true,
+        "note": "toy parameters: small moduli and short keys, chosen so every step is recomputable in milliseconds; not production cryptography"
+      },
+      {
+        "ability": "constant_time_fusion",
+        "name": "Constant-time fusion",
+        "cycle": 32,
+        "domain": "crypto+agent",
+        "metrics": {
+          "early_exit_comparisons": [
+            1,
+            32
+          ],
+          "constant_time_comparisons": [
+            32,
+            32
+          ],
+          "early_exit_gap": 31,
+          "constant_time_gap": 0
+        },
+        "checks": {
+          "early_exit_leaks_prefix": true,
+          "constant_time_has_no_gap": true
+        },
+        "passed": true,
+        "note": "instrumented comparison count, not a wall-clock measurement; timing attacks on real hardware are noisier than this counter"
+      },
+      {
+        "ability": "entropy_gated_quorum",
+        "name": "Entropy-gated quorum",
+        "cycle": 33,
+        "domain": "agent",
+        "metrics": {
+          "agents": 5,
+          "gate_bits": 0.2,
+          "degenerate_entropy": 0.0,
+          "informative_entropy": 0.970951
+        },
+        "checks": {
+          "degenerate_quorum_rejected": true,
+          "informative_quorum_accepted": true
+        },
+        "passed": true,
+        "note": "entropy is measured over the agents' thresholded votes per item; a single worker cannot clear the gate on its own"
+      },
+      {
+        "ability": "elliptic_aggregate_signature",
+        "name": "Elliptic aggregate signature",
+        "cycle": 34,
+        "domain": "elliptic",
+        "metrics": {
+          "group_order": 11,
+          "aggregate_response": 4,
+          "aggregate_verifies": true,
+          "forged_verifies": false,
+          "nonce_reuse_recovered_key": 5,
+          "expected_key": 5
+        },
+        "checks": {
+          "aggregate_verifies": true,
+          "forgery_rejected": true,
+          "nonce_reuse_recovers_key": true
+        },
+        "passed": true,
+        "note": "toy subgroup of order 11 mod 23 so the algebra is checkable by hand; the nonce-reuse recovery is the real attack at toy scale"
+      },
+      {
+        "ability": "lwe_key_encapsulation",
+        "name": "LWE key encapsulation",
+        "cycle": 35,
+        "domain": "crypto+post-quantum",
+        "metrics": {
+          "dimension": 8,
+          "modulus": 97,
+          "trials": 40,
+          "agreement_rate": 1.0,
+          "decapsulation_failure_rate": 0.0,
+          "wrong_rounding_agreement_rate": 0.55
+        },
+        "checks": {
+          "agreement_rate_at_least_0.85": true,
+          "wrong_rounding_loses_the_key": true
+        },
+        "passed": true,
+        "note": "toy LWE instance with binary secret and error; the measured decapsulation failure rate is reported as-is, without a reconciliation step this lab has not implemented"
+      },
+      {
+        "ability": "skill_provenance_chain",
+        "name": "Skill provenance chain",
+        "cycle": 36,
+        "domain": "ledger+skills",
+        "metrics": {
+          "links": 4,
+          "head": "9bdd5edcf99181292dac0d6b548bf638",
+          "reordered_head": "bee673a134ac2406e1d38a9408d9ab45",
+          "pins": [
+            "g-1",
+            "g-2",
+            "g-3",
+            "g-4"
+          ]
+        },
+        "checks": {
+          "chain_head_matches_rebuild": true,
+          "reordering_breaks_chain": true,
+          "every_link_distinct": true
+        },
+        "passed": true,
+        "note": "hash chain over canonical JSON manifests; provenance only, not a signature scheme"
+      },
+      {
+        "ability": "keystream_reuse_detector",
+        "name": "Keystream reuse detector",
+        "cycle": 37,
+        "domain": "crypto",
+        "metrics": {
+          "reused_pair_score": 1.0,
+          "independent_pair_score": 0.587,
+          "threshold": 0.85,
+          "recovered_plaintext": "fusion ledger entry: agent-1 score 0.19 reject"
+        },
+        "checks": {
+          "reused_pair_flagged": true,
+          "independent_pair_not_flagged": true,
+          "plaintext_recovered_exactly": true
+        },
+        "passed": true,
+        "note": "SHA-256 counter-mode toy stream; the detector is the high-bit statistic of the XOR, only meaningful for text-like payloads"
+      },
+      {
+        "ability": "operator_grammar_search",
+        "name": "Operator grammar search",
+        "cycle": 38,
+        "domain": "fusion+search",
+        "metrics": {
+          "grammar_size": 30,
+          "scored": 30,
+          "best_composition": "clean@1.0.0",
+          "best_accuracy": 1.0,
+          "baseline_accuracy": 1.0,
+          "top_five": [
+            {
+              "composition": "clean@1.0.0",
+              "accuracy": 1.0
+            },
+            {
+              "composition": "threshold@1.0.0",
+              "accuracy": 1.0
+            },
+            {
+              "composition": "entropy_gate@1.1.0",
+              "accuracy": 1.0
+            },
+            {
+              "composition": "rank_fuse@1.0.0",
+              "accuracy": 1.0
+            },
+            {
+              "composition": "clean@1.0.0->clean@1.0.0",
+              "accuracy": 1.0
+            }
+          ]
+        },
+        "checks": {
+          "every_candidate_scored": true,
+          "best_at_least_baseline": true
+        },
+        "passed": true,
+        "note": "the grammar is fixed to five registered operators and compositions of length at most two; the search cannot invent an operator, so this is not evidence of a new one"
+      },
+      {
+        "ability": "elliptic_invalid_curve_guard",
+        "name": "Invalid-curve guard",
+        "cycle": 39,
+        "domain": "elliptic+crypto",
+        "metrics": {
+          "curve": "y^2 = x^3 + 7 mod 97",
+          "on_curve_x_values": 39,
+          "sample_point": [
+            1,
+            28
+          ],
+          "off_curve_point": [
+            3,
+            4
+          ],
+          "valid_accepted": true,
+          "off_curve_rejected": true
+        },
+        "checks": {
+          "valid_point_accepted": true,
+          "off_curve_point_rejected": true,
+          "point_at_infinity_rejected": true
+        },
+        "passed": true,
+        "note": "exhaustive enumeration of the toy curve; the guard is the on-curve equation check that invalid-curve attacks defeat when it is absent"
+      },
+      {
+        "ability": "fusion_ability_audit",
+        "name": "Fusion ability audit",
+        "cycle": 40,
+        "domain": "fusion+governance",
+        "metrics": {
+          "audited": 19,
+          "passed": 19,
+          "failed": [],
+          "problems": [],
+          "registry_matches_doctrine": true
+        },
+        "checks": {
+          "every_ability_ran": true,
+          "no_runner_problems": true,
+          "registry_matches_doctrine": true,
+          "all_green": true
+        },
+        "passed": true,
+        "note": "this audit is the ability that checks the others; its own verdict is excluded from its own count by construction"
+      }
+    ],
+    "total": 20,
+    "passed": 20,
+    "failed": [],
+    "all_passed": true,
+    "summary": "20/20 fusion abilities passed their own invariants"
+  },
+  "crypto_cycles": {
+    "rows": [
+      {
+        "cycle": 1,
+        "name": "XOR reversible transformation",
+        "hypothesis": "XOR with a fixed key is an involution on every input",
+        "metric": "round_trip_exact_fraction",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "round_trip_exact_fraction >= 1.0": true
+        },
+        "data": {
+          "trials": 500,
+          "key_len": 8
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 2,
+        "name": "Modular translation",
+        "hypothesis": "x -> (x+a) mod 256 is a bijection for every shift a",
+        "metric": "bijective_shifts_of_256",
+        "value": 256,
+        "threshold": 256,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "bijective_shifts_of_256 >= 256": true
+        },
+        "data": {
+          "shifts_tested": 256
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 3,
+        "name": "Bit rotation",
+        "hypothesis": "rotl8 followed by rotr8 is the identity on every byte and shift",
+        "metric": "round_trips_exact_of_2048",
+        "value": 2048,
+        "threshold": 2048,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "round_trips_exact_of_2048 >= 2048": true
+        },
+        "data": {
+          "values": 256,
+          "rotations": 8
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 4,
+        "name": "Modular multiplication",
+        "hypothesis": "odd k is invertible mod 256, so k*x*inv(k) == x for all x",
+        "metric": "inverse_round_trips",
+        "value": 32768,
+        "threshold": 32768,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "inverse_round_trips >= 32768": true
+        },
+        "data": {
+          "odd_keys": 128,
+          "values": 256
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 5,
+        "name": "Nibble exchange",
+        "hypothesis": "swapping nibbles twice returns the original byte",
+        "metric": "exact_of_256",
+        "value": 256,
+        "threshold": 256,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "exact_of_256 >= 256": true
+        },
+        "data": {
+          "values": 256
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 6,
+        "name": "Gray-code representation",
+        "hypothesis": "consecutive Gray codes differ in exactly one bit and invert",
+        "metric": "adjacent_single_bit_pairs",
+        "value": 255,
+        "threshold": 255,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "all_adjacent_differ_by_one_bit": true,
+          "inversion_exact": true,
+          "adjacent_single_bit_pairs >= 255": true
+        },
+        "data": {
+          "inversion_matches": 256,
+          "values": 256
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 7,
+        "name": "Feistel permutation",
+        "hypothesis": "4 rounds round-trip exactly and one flipped bit avalanches",
+        "metric": "avalanche_fraction",
+        "value": 0.4375,
+        "threshold": 0.25,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "round_trip_exact_200_of_200": true,
+          "avalanche_above_0.25": true,
+          "avalanche_fraction >= 0.25": true
+        },
+        "data": {
+          "round_trips": 200,
+          "bit_distance": 7
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 8,
+        "name": "SPN diffusion by round count",
+        "hypothesis": "three SPN rounds diffuse better than one",
+        "metric": "avalanche_gain_3_vs_1_round",
+        "value": 0.25,
+        "threshold": 0.1,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "three_round_diffuses_more": true,
+          "avalanche_gain_3_vs_1_round >= 0.1": true
+        },
+        "data": {
+          "one_round": 0.25,
+          "three_rounds": 0.5
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; the S-box and the nibble rotation are the whole construction"
+      },
+      {
+        "cycle": 9,
+        "name": "Birthday bound on a 16-bit tag",
+        "hypothesis": "a 16-bit tag collides after order 2^8 samples",
+        "metric": "samples_before_collision",
+        "value": 219,
+        "threshold": 4096,
+        "comparator": "<=",
+        "passed": true,
+        "checks": {
+          "collision_found": true,
+          "within_birthday_order": true,
+          "not_pathologically_early": true,
+          "samples_before_collision <= 4096": true
+        },
+        "data": {
+          "tag_bits": 16,
+          "sqrt_bound": 256,
+          "ratio_to_bound": 0.855
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; the bound is an expectation, so a wide acceptance window is used"
+      },
+      {
+        "cycle": 10,
+        "name": "SHA-256 length extension versus HMAC",
+        "hypothesis": "H(secret||m) is forgeable by length extension and HMAC-SHA256 is not",
+        "metric": "naive_mac_forgery_accepted",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "manual_sha256_matches_hashlib": true,
+          "length_extension_forgery_succeeds": true,
+          "hmac_rejects_the_same_forgery": true,
+          "naive_mac_forgery_accepted >= 1.0": true
+        },
+        "data": {
+          "glue_bytes": 27,
+          "forged_prefix": "26990a0fb763c8f8fef2943e",
+          "hmac_prefix": "78bad1843e999b1d1200bbd6",
+          "message": "user=alice&role=guest",
+          "appended": "&role=admin"
+        },
+        "note": "the forgery is real SHA-256 length extension on a naive MAC; it is the reason HMAC exists, not a break of SHA-256"
+      },
+      {
+        "cycle": 11,
+        "name": "Merkle inclusion proof",
+        "hypothesis": "a valid inclusion proof verifies and tampering is rejected",
+        "metric": "valid_proof_verifies",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "valid_proof_verifies": true,
+          "tampered_leaf_rejected": true,
+          "tampered_path_rejected": true,
+          "valid_proof_verifies >= 1.0": true
+        },
+        "data": {
+          "leaves": 8,
+          "proof_len": 3,
+          "root": "944f80faef0182c1567ed15323e68932"
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 12,
+        "name": "Shamir 3-of-5 threshold",
+        "hypothesis": "any three shares reconstruct the secret and no two do",
+        "metric": "three_share_reconstructions_exact",
+        "value": 10,
+        "threshold": 10,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "all_ten_subsets_exact": true,
+          "no_two_share_subset_exact": true,
+          "three_share_reconstructions_exact >= 10": true
+        },
+        "data": {
+          "combinations_of_3": 10,
+          "combinations_of_2": 10,
+          "two_share_matches": 0
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim"
+      },
+      {
+        "cycle": 13,
+        "name": "LWE secret recovery by brute force",
+        "hypothesis": "a small LWE instance is recovered exactly by enumerating 31^3 candidate secrets",
+        "metric": "exact_recovery",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "secret_recovered": true,
+          "enumeration_budget_respected": true,
+          "exact_recovery >= 1.0": true
+        },
+        "data": {
+          "dimension": 3,
+          "modulus": 31,
+          "samples": 6,
+          "candidates_evaluated": 29791,
+          "residual_mismatches": 0,
+          "secret": [
+            0,
+            0,
+            2
+          ]
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; 31^3 = 29791 candidates is exactly why this instance is breakable"
+      },
+      {
+        "cycle": 14,
+        "name": "Diffie-Hellman agreement",
+        "hypothesis": "two parties derive the same secret over a small prime field",
+        "metric": "agreement_fraction",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "agreement_fraction >= 1.0": true
+        },
+        "data": {
+          "prime_bits": 13,
+          "pairs": 100
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; a 13-bit prime falls to discrete log, so this proves the protocol arithmetic only"
+      },
+      {
+        "cycle": 15,
+        "name": "Elliptic-curve ECDH and invalid-curve guard",
+        "hypothesis": "both sides agree on the toy curve and an off-curve point is rejected",
+        "metric": "agreement_fraction",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "all_pairs_agree": true,
+          "off_curve_point_rejected": true,
+          "off_curve_result_off_curve": true,
+          "agreement_fraction >= 1.0": true
+        },
+        "data": {
+          "base_point": [
+            1,
+            28
+          ],
+          "curve": "y^2 = x^3 + 7 mod 97",
+          "off_curve_point": [
+            3,
+            4
+          ]
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; a 7-bit curve, used to show the arithmetic and the guard, not to protect anything"
+      },
+      {
+        "cycle": 16,
+        "name": "Comparison timing leak",
+        "hypothesis": "an early-exit comparison leaks the matched prefix length",
+        "metric": "early_exit_leaked_position_matches",
+        "value": 32,
+        "threshold": 32,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "early_exit_leaks_the_position": true,
+          "constant_time_leaks_nothing": true,
+          "early_exit_leaked_position_matches >= 32": true
+        },
+        "data": {
+          "tag_bytes": 32,
+          "early_exit_leaks": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "constant_time_leaks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "note": "instrumented comparison counts, not wall-clock timings; the leak is the counter, which is exactly what a timing attacker measures through cache and branch effects"
+      },
+      {
+        "cycle": 17,
+        "name": "Padding-oracle decryption",
+        "hypothesis": "a CBC padding oracle decrypts a full block in under 4096 queries",
+        "metric": "oracle_queries",
+        "value": 1313,
+        "threshold": 4096,
+        "comparator": "<=",
+        "passed": true,
+        "checks": {
+          "cipher_round_trips": true,
+          "plaintext_block_recovered": true,
+          "query_budget_respected": true,
+          "oracle_queries <= 4096": true
+        },
+        "data": {
+          "queries": 1313,
+          "recovered": "ger block one!!!",
+          "expected": "ger block one!!!"
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; 4-round toy block cipher with a 16-byte block, so the attack is the classic padding oracle and the cost is the classic 256*16"
+      },
+      {
+        "cycle": 18,
+        "name": "Nonce reuse in a stream cipher",
+        "hypothesis": "reusing a keystream exposes the XOR of both plaintexts, so one known message reveals the other",
+        "metric": "recovered_plaintext_matches",
+        "value": 1.0,
+        "threshold": 1.0,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "reused_nonce_recovers_second_message": true,
+          "distinct_nonce_resists_the_same_recovery": true,
+          "recovered_plaintext_matches >= 1.0": true
+        },
+        "data": {
+          "recovered": "pay=999;to=mallo",
+          "message_len": 16,
+          "distinct_nonce_output": "\u00e8\u00aa\u00c9y\u00d4\u00f8\u00ac\u00f3\u00bc\u00c1wg\u000fN\u00bcj"
+        },
+        "note": "toy parameters, fixed seed, recomputable in milliseconds; this is an experiment record, not a security claim; SHA-256 counter mode stands in for a real stream cipher, but the reuse failure mode is identical"
+      },
+      {
+        "cycle": 19,
+        "name": "BB84 eavesdropper detection",
+        "hypothesis": "intercept-resend raises the sifted QBER above the 11% detection threshold",
+        "metric": "qber_with_eve",
+        "value": 0.2601,
+        "threshold": 0.11,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "clean_channel_below_threshold": true,
+          "attacked_channel_above_threshold": true,
+          "attacked_qber_near_quarter": true,
+          "qber_with_eve >= 0.11": true
+        },
+        "data": {
+          "qber_clean": 0.0,
+          "qber_with_eve": 0.2601,
+          "detection_threshold": 0.11,
+          "qubits_per_run": 4000
+        },
+        "note": "seeded simulation of intercept-resend on the sifted key; the textbook 25% error signature is reproduced and the key is rejected"
+      },
+      {
+        "cycle": 20,
+        "name": "HKDF domain separation",
+        "hypothesis": "different info strings yield independent-looking keys and identical inputs are reproducible",
+        "metric": "bit_difference_fraction_between_labels",
+        "value": 0.4961,
+        "threshold": 0.3,
+        "comparator": ">=",
+        "passed": true,
+        "checks": {
+          "reproducible_for_same_inputs": true,
+          "labels_produce_different_keys": true,
+          "difference_near_half": true,
+          "output_is_bit_balanced": true,
+          "bit_difference_fraction_between_labels >= 0.3": true
+        },
+        "data": {
+          "key_len": 32,
+          "bit_difference_fraction": 0.4961,
+          "ones_fraction": 0.4629,
+          "key_a_prefix": "f41c22072a86741dda41ac5e",
+          "key_b_prefix": "3beb5e09762822c20a45b16b"
+        },
+        "note": "HMAC-SHA256 HKDF (extract then expand); the balance test is a weak sanity check, not a randomness proof"
+      }
+    ],
+    "total": 20,
+    "passed": 20,
+    "failed": [],
+    "all_passed": true,
+    "summary": "20/20 cryptographic cycles passed their stated hypothesis"
+  },
+  "middleware": {
+    "ir": {
+      "version": "qaccs-ir/2.0",
+      "ops": [
+        {
+          "op": "clean"
+        },
+        {
+          "op": "scale",
+          "params": {
+            "a": 0.8,
+            "b": 0.1
+          }
+        },
+        {
+          "op": "threshold",
+          "params": {
+            "t": 0.5
+          }
+        }
+      ]
+    },
+    "values": [
+      -0.2,
+      0.0,
+      0.34,
+      0.5,
+      0.87,
+      1.4
+    ],
+    "reference": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "rows": [
+      {
+        "language": "python",
+        "mode": "executed",
+        "agreement": true,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "error": "",
+        "elapsed_ms": 245.59,
+        "validation_ok": true
+      },
+      {
+        "language": "javascript",
+        "mode": "executed",
+        "agreement": true,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "error": "",
+        "elapsed_ms": 192.94,
+        "validation_ok": true
+      },
+      {
+        "language": "typescript",
+        "mode": "static-only",
+        "agreement": null,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": null,
+        "error": "typescript is generated and statically validated here; this build executes only python and javascript",
+        "elapsed_ms": 0,
+        "validation_ok": true
+      },
+      {
+        "language": "go",
+        "mode": "static-only",
+        "agreement": null,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": null,
+        "error": "go is generated and statically validated here; this build executes only python and javascript",
+        "elapsed_ms": 0,
+        "validation_ok": true
+      },
+      {
+        "language": "rust",
+        "mode": "static-only",
+        "agreement": null,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": null,
+        "error": "rust is generated and statically validated here; this build executes only python and javascript",
+        "elapsed_ms": 0,
+        "validation_ok": true
+      },
+      {
+        "language": "lua",
+        "mode": "static-only",
+        "agreement": null,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": null,
+        "error": "lua is generated and statically validated here; this build executes only python and javascript",
+        "elapsed_ms": 0,
+        "validation_ok": true
+      },
+      {
+        "language": "c",
+        "mode": "static-only",
+        "agreement": null,
+        "reference": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": null,
+        "error": "c is generated and statically validated here; this build executes only python and javascript",
+        "elapsed_ms": 0,
+        "validation_ok": true
+      }
+    ],
+    "executed": [
+      "python",
+      "javascript"
+    ],
+    "agreement": [
+      "python",
+      "javascript"
+    ],
+    "static_only": [
+      "typescript",
+      "go",
+      "rust",
+      "lua",
+      "c"
+    ],
+    "runtimes": {
+      "python": {
+        "runtime": "C:\\Users\\KATHY\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "available": true,
+        "mode": "executed"
+      },
+      "javascript": {
+        "runtime": "C:\\Program Files\\nodejs\\node.EXE",
+        "available": true,
+        "mode": "executed"
+      },
+      "typescript": {
+        "runtime": "C:\\Program Files\\nodejs\\npx.CMD",
+        "available": true,
+        "mode": "static-only"
+      },
+      "go": {
+        "runtime": "",
+        "available": false,
+        "mode": "static-only"
+      },
+      "rust": {
+        "runtime": "C:\\Users\\KATHY\\.cargo\\bin\\cargo.EXE",
+        "available": true,
+        "mode": "static-only"
+      },
+      "lua": {
+        "runtime": "",
+        "available": false,
+        "mode": "static-only"
+      },
+      "c": {
+        "runtime": "C:\\Strawberry\\c\\bin\\gcc.EXE",
+        "available": true,
+        "mode": "static-only"
+      }
+    },
+    "summary": "2/2 executed targets agree with the reference; 5 targets were generated and statically validated only (no runtime here)"
+  },
+  "verdict": {
+    "verified_cycles_pass": true,
+    "abilities_pass": true,
+    "crypto_cycles_pass": true,
+    "middleware_agreement": 2,
+    "middleware_targets": 7
+  }
+}

@@ -12,7 +12,8 @@ import json
 from functools import partial
 from typing import Any, Callable
 
-from . import bench, discovery, fusion, interop, quantum, skills, storage, venice
+from . import (bench, crypto_cycles, discovery, doctrine, fusion, fusion_abilities, interop,
+               middleware, quantum, skills, storage, venice)
 from .cyber import artifacts, fixtures, matrix, review, telemetry
 from .cyber.rules import RULES, RULES_BY_ID
 from .graph import OPERATORS, apply_proposal, dynamic_graph, run_graph
@@ -135,6 +136,21 @@ def build(include_mcp: bool = True) -> Toolbelt:
     tb.add("fusion.independent", fusion.run_independent, ("fusion",))
     tb.add("fusion.compare", fusion.compare_modes, ("fusion", "bench"))
 
+    tb.add("doctrine.summary", doctrine.summary, ("doctrine", "policy"))
+    tb.add("doctrine.header", doctrine.prompt_header, ("doctrine", "prompt"))
+    for aid in fusion_abilities.ABILITIES:
+        tb.add(f"ability.{aid}", partial(fusion_abilities.run, aid), ("ability", "fusion"),
+               description=fusion_abilities.ABILITIES[aid]["name"])
+    tb.add("ability.suite", fusion_abilities.run_all, ("ability", "fusion", "bench"))
+    tb.add("ability.catalog", fusion_abilities.catalog, ("ability", "fusion"))
+    tb.add("middleware.runtimes", middleware.runtime_status, ("middleware", "interop"))
+    tb.add("middleware.reference", middleware.reference, ("middleware",))
+    tb.add("middleware.conformance", middleware.conformance, ("middleware", "validation"))
+    tb.add("middleware.matrix", middleware.matrix, ("middleware", "interop", "bench"))
+    tb.add("crypto.cycle", crypto_cycles.run, ("crypto", "experiment"))
+    tb.add("crypto.suite", crypto_cycles.run_all, ("crypto", "experiment", "bench"))
+    tb.add("crypto.catalog", crypto_cycles.catalog, ("crypto", "experiment"))
+
     tb.add("quantum.superposition", quantum.superposition, ("quantum",))
     tb.add("quantum.entanglement", quantum.entanglement_witness, ("quantum",))
     tb.add("quantum.teleportation", quantum.teleportation, ("quantum",))
@@ -217,6 +233,13 @@ ROUTES: list[tuple[tuple[str, ...], list[tuple[str, dict[str, Any]]]]] = [
       ("matrix.compare", {"seeds": [3], "noises": [0.0, 0.35]})]),
     (("skill", "install", "discovery", "board"),
      [("discovery.summary", {}), ("skill.list", {})]),
+    (("crypto", "cipher", "cryptograph", "hmac", "aes", "signature", "oracle", "nonce"),
+     [("crypto.suite", {}), ("mcp.crypto_experiment", {"cycle": 10})]),
+    (("doctrine", "ability", "capabilit", "charter", "cycle"),
+     [("mcp.get_doctrine", {}), ("ability.suite", {})]),
+    (("middleware", "language", "typescript", "golang", "lua", "compile", "cross-language"),
+     [("mcp.middleware_languages", {}),
+      ("mcp.middleware_conformance", {"language": "javascript"})]),
     (("bench", "compare", "arm", "ablation", "fusion"),
      [("bench.run", {"seeds": [42]}), ("bench.ablations", {"seed": 42})]),
 ]
@@ -258,7 +281,7 @@ def plan(objective: str, context: str = "") -> dict[str, Any]:
     tb = toolbelt()
     if venice.configured():
         available = ", ".join(tb.names()[:60])
-        prompt = (f"Objective: {objective}\nContext: {context}\n"
+        prompt = (f"{doctrine.prompt_header()}\n\nObjective: {objective}\nContext: {context}\n"
                   "Choose up to 4 tools from this list and reply with JSON "
                   '{"steps":[{"tool":"name","args":{}}],"rationale":"..."}.\n'
                   f"Tools: {available}")
@@ -327,4 +350,9 @@ def run(objective: str, context: str = "", run_id: str = "") -> dict[str, Any]:
 def status() -> dict[str, Any]:
     tb = toolbelt()
     return {"tools": tb.counts(), "models": venice.status(),
-            "skills": skills.discoverable(), "boards": discovery.summary()}
+            "skills": skills.discoverable(), "boards": discovery.summary(),
+            "doctrine": {"version": doctrine.DOCTRINE_VERSION,
+                         "verified_cycles": doctrine.CYCLES_VERIFIED,
+                         "chartered_abilities": len(fusion_abilities.ABILITIES),
+                         "crypto_cycles": len(crypto_cycles.CYCLES)},
+            "middleware_targets": sorted(middleware.LANGUAGES)}

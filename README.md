@@ -6,6 +6,11 @@ A defensive cybersecurity research lab for **agent–algorithm fusion**, **dynam
 construction**, **Cirq experiments**, generated-code review, local artifact analysis,
 offline telemetry triage and **reproducible skill discovery**.
 
+Version 1.1.0 adds a **capability doctrine** (20 verified cycles, 20 chartered and executable
+fusion abilities, an exploration mandate injected into every model prompt), **20 cryptographic
+experiment cycles** run as falsifiable hypotheses, and **cross-language operator middleware**
+that compiles one IR to Python, JavaScript, TypeScript, Go, Rust, Lua and C.
+
 MCP endpoint `POST /mcp` (Streamable HTTP) · health `GET /healthz` · local `--stdio`.
 
 ---
@@ -17,17 +22,21 @@ Cirq 1.7.0, Node 24.19.0, Docker 29.8.0) and is reproducible with the command sh
 
 | Claim | Measured | Command |
 |---|---|---|
-| MCP tools exposed | **104** | `python scripts/live_http_check.py` |
-| Hermes agent toolbelt | **212** tools (23 mutating) | `python -c "from app import agent; print(agent.toolbelt().counts())"` |
-| Test suite | **36 passed** | `python -m pytest tests -q` |
+| MCP tools exposed | **114** | `python scripts/live_http_check.py` |
+| Hermes agent toolbelt | **253** tools (23 mutating) | `python -c "from app import agent; print(agent.toolbelt().counts())"` |
+| Test suite | **55 passed** | `python -m pytest tests -q` |
+| Verified cycles 1–20 | **20/20 PASS** | `python scripts/doctrine_cycles.py` |
+| Chartered fusion abilities 21–40 | **20/20** pass their own invariants | `python scripts/doctrine_cycles.py` |
+| Cryptographic cycles 1–20 | **20/20** pass their stated hypothesis | `python scripts/doctrine_cycles.py` |
+| Cross-language middleware | 7 targets generated and statically validated; **python and javascript executed and agree** | `pytest -k middleware` |
 | Live HTTP protocol | initialize, tools/list, 4 × tools/call, invalid-request rejection, SSE — **0 failures** | `python scripts/live_http_check.py` |
-| Docker image | builds (975 MB) and serves 104 tools; in-container tool call returns `ok` | `docker build -t qaccs-mcp:local .` |
+| Docker image | 1.0.0 build: 975 MB, served the tool surface; **not rebuilt for 1.1.0** (`docker build` still works, the count in that image is 104) | `docker build -t qaccs-mcp:local .` |
 | Venice model IDs | endpoint HTTP 200, **142 models**, both IDs present, all three roles answered "READY" | `python scripts/probe_models.py` |
 | Seeded telemetry pattern | precision **1.0**, recall **1.0**, 0 false positives on clean captures | `python scripts/e2e_demo.py` |
 | Code review fixtures | 26 findings across Python/Rust/JS, **0 false positives** on benign fixtures | `pytest tests/test_engine.py -q` |
 | CHSH witness | S = **2.828428** (classical bound 2.0) | `pytest -k entanglement` |
 | Teleportation fidelity | **1.00000001** at zero noise, **0.9552** at p=0.01; classical estimate 0.5867 | `pytest -k teleportation` |
-| Cross-language parity | Python ↔ JavaScript agree on every value | `pytest -k interop` |
+| Cross-language parity (legacy) | Python ↔ JavaScript agree on every value | `pytest -k interop` |
 | End-to-end | **9/9 steps** incl. install → fresh-process invoke → restart persistence | `python scripts/e2e_demo.py` |
 
 ### Where it does **not** win (read this before quoting numbers)
@@ -61,7 +70,141 @@ cannot reorder candidates by fidelity, so no advantage exists there. Quantum wor
 on known-answer fixtures with zero false positives, and the skill lifecycle is real
 (evidence → tests → install → fresh-process invoke → restart persistence).
 
+## Capability doctrine (cycles 1–40)
+
+The doctrine is code, not prose: `app/doctrine.py` holds the record and
+`app/fusion_abilities.py` implements every chartered ability. `doctrine.summary()` fails at
+import time if the prompt advertises an ability that does not exist.
+
+**Cycles 1–20 — verified** (deterministic validators, `get_doctrine` / `experiment_log`):
+
+| # | Method | # | Method |
+|---|---|---|---|
+| 1 | XOR reversible transformation | 11 | Elliptic-curve nonsingularity |
+| 2 | Modular translation | 12 | Hadamard reversal |
+| 3 | Bit rotation | 13 | Pauli-X reversal |
+| 4 | Modular multiplication | 14 | Pauli-Z phase control |
+| 5 | Nibble exchange | 15 | Bell-state normalization |
+| 6 | Gray-code representation | 16 | Bell-state correlation |
+| 7 | Feistel permutation | 17 | GHZ-state normalization |
+| 8 | Agent history digest | 18 | CNOT transformation |
+| 9 | Collective agent communication | 19 | Quantum SWAP permutation |
+| 10 | Elliptic-curve reflection | 20 | Five-byte erasure control |
+
+**Cycles 21–40 — chartered and executable** (`fusion_ability_suite`, 20/20 pass):
+
+| # | Ability | What it computes | Invariant that must hold |
+|---|---|---|---|
+| 21 | `state_feistel_seal` | 4-round Feistel over a 16-bit state digest | round-trip exact, avalanche > 0.25 |
+| 22 | `entropy_weighted_fusion` | entropy-weighted score fusion | weights sum to 1, values in [0,1] |
+| 23 | `merkle_graph_attestation` | Merkle root over graph nodes | tampered leaf/sibling rejected |
+| 24 | `homomorphic_score_sum` | Paillier addition of encrypted scores | decrypt(sum) exact, ciphertexts randomised |
+| 25 | `schnorr_oneness_proof` | agent proves the fusion witness | honest accepted, wrong witness rejected |
+| 26 | `shamir_state_split` | 3-of-5 secret splitting over GF(257) | all 10 triples exact, no pair exact |
+| 27 | `quantum_random_beacon` | Bell-pair measurements as a beacon | monobit/runs inside 1% bands |
+| 28 | `cross_language_parity` | IR compiled to Python and JS, both run | values identical |
+| 29 | `phase_encoded_fusion` | fusion weight as a qubit phase | phase flips the measured branch |
+| 30 | `byzantine_median_consensus` | 4 honest + 3 saturated outliers | median 1.0, mean 0.0, 2-outlier control survives |
+| 31 | `reversible_fusion_ledger` | XOR chain over fusion steps | tamper localised to the exact index |
+| 32 | `constant_time_fusion` | comparison-count instrumented fusion | constant-time gap is 0, early-exit gap is not |
+| 33 | `entropy_gated_quorum` | quorum gated on vote entropy | degenerate rejected, informative accepted |
+| 34 | `elliptic_aggregate_signature` | two signatures aggregated into one check | aggregate verifies, nonce reuse recovers the key |
+| 35 | `lwe_key_encapsulation` | rounded-product KEM on a toy LWE instance | agreement ≥ 0.85, wrong rounding loses the key |
+| 36 | `skill_provenance_chain` | hash chain over skill manifests + pins | reordering breaks the chain |
+| 37 | `keystream_reuse_detector` | detect a shared keystream from XOR statistics | reused flagged, independent not, plaintext recovered |
+| 38 | `operator_grammar_search` | search a fixed 30-item operator grammar | every candidate scored, best ≥ baseline |
+| 39 | `elliptic_invalid_curve_guard` | on-curve check before scalar multiplication | off-curve point rejected |
+| 40 | `fusion_ability_audit` | re-runs abilities 21–39 | all 19 ran, verdicts boolean, registry matches doctrine |
+
+**The mandate injected into every model prompt** (`venice.chat` appends
+`doctrine.directive(role)`; the planner prompt prepends `doctrine.prompt_header()`):
+
+> The capability space of this lab is treated as **limitless and largely unexplored**. Do not
+> assume a computation, fusion rule, encoding or language boundary is final. Invent new
+> operators, new fusion laws, new agent–algorithm hybrids, and new cross-language middleware
+> that lets one operator contract run on languages this lab does not support yet. When you
+> invent, also invent the check that would falsify it.
+
+> **Epistemic contract.** Ambition is unbounded, claims are bounded. Verified means a
+> deterministic validator produced it. Toy parameters are called toy. Compiled but not
+> executed is called static-only. Refuse to upgrade an intention into a measurement.
+
 ---
+
+
+---
+## Cryptographic experiment log (20 cycles)
+
+`python scripts/doctrine_cycles.py` runs all 20 and writes `evidence/doctrine_run.json`.
+Each cycle states a hypothesis, a metric, a threshold and a comparator; the verdict is the
+comparison, not an opinion. Measured on this host, fixed seeds, ~0.3 s total.
+
+| # | Experiment | Metric | Measured | Verdict |
+|---|---|---|---|---|
+| 1 | XOR involution | exact round-trips | 1.000 | PASS |
+| 2 | Modular translation | bijective shifts | 256/256 | PASS |
+| 3 | Bit rotation | exact round-trips | 2048/2048 | PASS |
+| 4 | Modular multiplication | inverse round-trips | 32768/32768 | PASS |
+| 5 | Nibble exchange | exact | 256/256 | PASS |
+| 6 | Gray code | single-bit adjacent pairs | 255/255 | PASS |
+| 7 | Feistel (4 rounds) | avalanche fraction | **0.4375** | PASS |
+| 8 | SPN diffusion | 3-round minus 1-round avalanche | **0.500 − 0.250 = +0.250** | PASS |
+| 9 | Birthday bound (16-bit tag) | samples to first collision | **219** (√ bound 256) | PASS |
+| 10 | **SHA-256 length extension** | naive MAC forgery accepted | **forgery verifies; HMAC rejects it** | PASS |
+| 11 | Merkle inclusion | proof verifies, tampering rejected | 1.000 | PASS |
+| 12 | Shamir 3-of-5 | exact 3-subsets, no 2-subset | 10/10, 0/10 | PASS |
+| 13 | LWE secret recovery | exact recovery | **27,991 candidates enumerated** | PASS |
+| 14 | Diffie-Hellman (13-bit prime) | agreement fraction | 1.000 | PASS |
+| 15 | ECDH + invalid-curve guard | agreement, off-curve rejected | 1.000, rejected | PASS |
+| 16 | Comparison timing leak | leaked byte position matches | 32/32; constant-time leaks 0 | PASS |
+| 17 | **CBC padding oracle** | oracle queries to decrypt a block | **1,313** (budget 4,096) | PASS |
+| 18 | Nonce reuse | second plaintext recovered | 1.000 | PASS |
+| 19 | BB84 with intercept-resend | sifted QBER | **0.2601** (clean 0.0000, threshold 0.11) | PASS |
+| 20 | HKDF domain separation | bit difference between labels | **0.4961** | PASS |
+
+What is genuinely interesting here and what is not:
+
+* Cycle 10 implements SHA-256 from the FIPS 180-4 compression function (verified against
+  `hashlib` on four inputs), then performs a **real length-extension forgery** on a naive
+  `H(secret || message)` MAC and shows HMAC-SHA256 rejects the same forgery.
+* Cycle 17 is a **real padding-oracle decryption** of a full CBC block — 1,313 oracle
+  queries, plaintext recovered byte for byte.
+* Cycles 8 and 17 both started broken and were fixed after the validator disagreed: the
+  first SPN had no linear layer (a rotation cannot diffuse a nibble), and the oracle's 0x01
+  disambiguation was inverted. Those failures are recorded in the git history, not hidden.
+* Cycle 9's acceptance window is deliberately wide (16…4096 samples) because the birthday
+  bound is an expectation, not a guarantee.
+* **All parameters are toy.** 13-bit prime, 7-bit curve, 8-bit S-box, 16-bit block. Nothing
+  here is safe to use, and every payload says so in its `note` field.
+
+---
+
+## Language middleware (one IR, seven targets)
+
+`app/middleware.py` defines `qaccs-ir/2.0`: a pipeline of `clean`, `normalize`, `threshold`,
+`scale`, `flip`, `quantize` steps over a score vector. One generator per language, one
+reference implementation, one validator.
+
+| Target | Mode on this host | Agreement |
+|---|---|---|
+| Python | **executed** in a scrubbed subprocess | exact |
+| JavaScript (Node 24.19.0) | **executed** in a scrubbed subprocess | exact |
+| TypeScript | generated + statically validated | not executed (no `tsc`) |
+| Go | generated + statically validated | not executed |
+| Rust | generated + statically validated | not executed |
+| Lua | generated + statically validated | not executed |
+| C | generated + statically validated | not executed |
+
+`agreement` is `null` for a target that was not executed — the middleware refuses to imply a
+run that did not happen. Static validation checks the marker comment, the entry point,
+balanced delimiters (string-aware), the absence of process primitives and a minimum size, so
+a codegen bug fails loudly instead of producing a plausible-looking string.
+
+Tools: `middleware_languages`, `middleware_compile`, `middleware_conformance`.
+
+---
+
+
 
 ## Quick start
 
@@ -137,6 +280,9 @@ validator, a held-out fixture or a runtime record.
 * **quantum / matrix** — `quantum_superposition`, `quantum_entanglement`, `quantum_teleportation`, `quantum_noise_sweep`, `quantum_circuit_record`, `matrix_compare`, `matrix_recover`
 * **skills / discovery** — `draft_skill_from_discovery`, `validate_skill`, `install_skill`, `quarantine_skill`, `rollback_skill`, `run_installed_skill`, `search_discovery_board`, `link_skill_to_discovery`
 * **bench / runs** — `benchmark_arms`, `benchmark_ablations`, `benchmark_known_answer`, `benchmark_held_out`, `benchmark_control`, `run_event_log`, `compare_run_replay`
+* **doctrine** — `get_doctrine`, `experiment_log`, `list_fusion_abilities`, `run_fusion_ability`, `fusion_ability_suite`
+* **crypto** — `crypto_experiment`, `crypto_experiment_suite` (20 cycles, 20 verdicts)
+* **middleware** — `middleware_languages`, `middleware_compile`, `middleware_conformance`
 
 The Hermes toolbelt is a superset: every MCP tool plus granular engine operations
 (`rule.*`, `artifact.probe.*`, `graph.*`, `fusion.*`, `telemetry.*`, `skill.*`, …).
@@ -162,8 +308,12 @@ app/cyber/telemetry.py    synthetic 3-source capture, normalise, correlate, dete
 app/cyber/matrix.py       classical recovery vs Cirq encoding
 app/skills.py             draft -> validate -> install -> quarantine -> rollback -> run
 app/discovery.py          durable Discovery Board
-app/agent.py              Hermes toolbelt (212 tools), planner, executor
-app/tools/*.py            the 104 MCP tools, registered by import
+app/agent.py              Hermes toolbelt (253 tools), planner, executor, doctrine-aware routes
+app/tools/*.py            the 114 MCP tools, registered by import
+app/doctrine.py           cycles 1-20 verified, 21-40 chartered, exploration mandate
+app/fusion_abilities.py   the 20 executable fusion abilities (cycles 21-40)
+app/crypto_cycles.py      20 cryptographic experiments incl. SHA-256 and a padding oracle
+app/middleware.py         qaccs-ir/2.0 -> Python/JS/TS/Go/Rust/Lua/C codegen + validator
 app/storage.py            SQLite: runs, events, discoveries, skills, graph versions
 interop/js/operator.mjs   JavaScript worker (scrubbed env, stdin/stdout JSON)
 interop/rust/             Rust worker source (untested: no toolchain on the build host)
@@ -191,8 +341,11 @@ versions a run used, so any result can be tied to the exact code that produced i
 
 * No credential is committed. `.env` is gitignored; Render injects `VENICE_API_KEY`.
 * `venice.redact()` strips the key from every model reply before it leaves the process.
+* `PRODUCTION_MODE=true` locks the endpoint: the server refuses to serve without
+  `MCP_AUTH_TOKEN`, ignores `MCP_ALLOW_ANONYMOUS`, and reports `config_problems` on
+  `/healthz` (missing token, anonymous still on, models offline).
 * Cross-language workers run with a **scrubbed environment** (no API keys), a wall-clock
-  timeout, and a recorded execution boundary.
+  timeout, and a recorded execution boundary. The middleware subprocesses do the same.
 * `inspect_local_file` only reads inside the workspace, the data dir or the temp dir and
   refuses files above `MAX_FIXTURE_BYTES`.
 * Artifact fixtures are **synthetic**; no real malware is used anywhere.
@@ -204,11 +357,14 @@ versions a run used, so any result can be tied to the exact code that produced i
 
 | Gap | Status |
 |---|---|
-| **Render deployment** | `Dockerfile` + `render.yaml` ready; **not deployed** — needs a Render API key. `plugin/manifest.json` already points at `https://qaccs-mcp.onrender.com`. |
+| **Render deployment** | `Dockerfile` + `render.yaml` ready; **not deployed** — no `RENDER_API_KEY` in this environment and no dashboard session. `plugin/manifest.json` points at `https://qaccs-mcp.onrender.com`. See `docs/DEPLOY-RENDER.md`. |
+| **Production mode** | Implemented (`PRODUCTION_MODE`, `auth_enforced`, `config_problems`) and **unit-tested, but never activated on a live host** — that needs a real `MCP_AUTH_TOKEN` and a deployment. |
 | **Kali Linux workstation** | `kali/setup-kali.sh` provided (150+ packages); **unverified** — no hypervisor on the build host. |
 | **Rust worker** | Toolchain present (cargo 1.99.1) but the **MSVC linker is missing**, so the worker compiles and fails at link. Reported as a build failure with the linker error, never simulated. Python ↔ JavaScript parity is verified. |
+| **Middleware targets** | TypeScript, Go, Rust, Lua and C are **generated and statically validated only**; no runtime for them exists here, and `agreement` is `null` rather than `true`. |
+| **Docker image** | The 975 MB image was built for 1.0.0 (104 tools). Not rebuilt after the doctrine and crypto work; `docker build` is unchanged but untested at 1.1.0. |
 | **GitHub push** | The repo is private and no credential is stored on the build host (`git ls-remote` → *Repository not found*). Commits are local; push with your PAT. |
-| **"Breakthrough"** | Not achieved and not claimed. Arm A beats every agent arm; Cirq does not beat exhaustive search. |
+| **"Breakthrough"** | Not achieved and not claimed. Arm A beats every agent arm; Cirq does not beat exhaustive search. The 40 doctrine cycles are **identity checks and toy-scale crypto**, not a new capability class. |
 | **Venice key** | The pasted key is in plain-text chat history — **rotate it** and re-enter it only through Render env vars. |
 
 ---
@@ -218,7 +374,7 @@ versions a run used, so any result can be tied to the exact code that produced i
 ```powershell
 cd qaccs-mcp
 git add -A
-git commit -m "QAC Cybersecurity: 104 MCP tools, 212-tool toolbelt, verified skill lifecycle"
+git commit -m "QAC Cybersecurity 1.1.0: capability doctrine (cycles 1-40), 20 crypto cycles, language middleware"
 git branch -M main
 git remote add origin https://github.com/OneNessTORBlockchain/QACCS-MCP.git
 git push -u origin main      # paste the PAT as the password when prompted
@@ -230,9 +386,10 @@ The repository contains **no API keys**. Set `VENICE_API_KEY` in Render → Envi
 
 ## Evidence
 
-`evidence/` holds the raw records: `model_check.json` (provider verification),
-`live_http.json` (protocol transcript), `e2e_report.json` (9-step demonstration with
-every payload), `server_stdout.log` (uvicorn log from the live check).
+`evidence/` holds the raw records: `doctrine_run.json` (all 60 cycles: 20 verified, 20 fusion
+abilities, 20 crypto experiments, plus the middleware matrix), `model_check.json` (provider
+verification), `live_http.json` (protocol transcript), `e2e_report.json` (9-step demonstration
+with every payload), `server_stdout.log` (uvicorn log from the live check).
 
 License: proprietary, OneNess Technologies.
 

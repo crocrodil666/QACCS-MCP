@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 
 from .config import MODEL_ROLES, SETTINGS, USER_AGENT, public_model_info
+from .doctrine import directive as doctrine_directive
 
 _REFUSAL = re.compile(
     r"(i can(?:'|no)t (?:help|assist|comply)|i am unable to|i'm unable to|"
@@ -81,7 +82,8 @@ def chat(role: str, prompt: str, system: str = "", max_tokens: int = 0,
         return _offline(role, "VENICE_API_KEY missing or ALLOW_LIVE_MODELS=false")
     payload = {
         "model": model,  # exact ID, passed through verbatim
-        "messages": [{"role": "system", "content": system or _ROLE_SYSTEM[role]},
+        "messages": [{"role": "system",
+                      "content": f"{system or _ROLE_SYSTEM[role]}\n\n{doctrine_directive(role)}"},
                      {"role": "user", "content": prompt}],
         "max_tokens": max_tokens or SETTINGS.venice_max_tokens,
         "temperature": temperature,

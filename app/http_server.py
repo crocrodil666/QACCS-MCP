@@ -47,6 +47,8 @@ def _startup() -> None:
 def _auth_ok(request: Request) -> tuple[bool, str]:
     token = SETTINGS.mcp_auth_token
     if not token:
+        if SETTINGS.production_mode:
+            return False, "PRODUCTION_MODE requires MCP_AUTH_TOKEN"
         return True, "open (MCP_AUTH_TOKEN not set)"
     supplied = ""
     auth = request.headers.get("authorization", "")
@@ -55,7 +57,7 @@ def _auth_ok(request: Request) -> tuple[bool, str]:
     supplied = supplied or request.query_params.get("token", "")
     if supplied and secrets.compare_digest(supplied, token):
         return True, "bearer"
-    if SETTINGS.allow_anonymous:
+    if SETTINGS.allow_anonymous and not SETTINGS.auth_enforced:
         return True, "anonymous (allowed for marketplace compatibility)"
     return False, "missing or invalid bearer token"
 
@@ -165,13 +167,20 @@ async def mcp_sse(request: Request):
 
 @app.get("/healthz")
 def healthz() -> dict[str, Any]:
+    from . import crypto_cycles, doctrine, fusion_abilities
+
     return {"ok": True, "service": SERVER_NAME, "title": SERVER_TITLE,
             "version": SERVER_VERSION, "publisher": PUBLISHER, "tools": len(TOOLS),
             "models": public_model_info(), "mcp": "/mcp",
             "public_base_url": SETTINGS.public_base_url,
             "storage": storage.storage_stats(), "skills": len(skills.discoverable()),
             "discoveries": discovery.summary()["total"],
-            "auth": "bearer optional" if SETTINGS.allow_anonymous else "bearer required",
+            "auth": "bearer required" if SETTINGS.auth_enforced else "bearer optional",
+            "mode": SETTINGS.deployment_mode, "config_problems": SETTINGS.config_problems,
+            "doctrine": {"version": doctrine.DOCTRINE_VERSION,
+                         "cycles_verified": doctrine.CYCLES_VERIFIED,
+                         "abilities": len(fusion_abilities.ABILITIES),
+                         "crypto_cycles": len(crypto_cycles.CYCLES)},
             "started": _STARTED}
 
 
