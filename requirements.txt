@@ -1,0 +1,12 @@
+# QAC Cybersecurity runtime dependencies (Python 3.11).
+# requirements.txt declares the direct set; requirements.lock is the exact set the
+# Docker image installs. Both are pinned - the container does not resolve anything.
+mcp==1.29.0
+cirq-core==1.7.0
+fastapi==0.141.1
+uvicorn==0.32.1
+httpx==0.28.1
+pydantic==2.13.5
+numpy==2.4.6
+scipy==1.17.1
+pytest==8.3.4

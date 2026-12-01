@@ -1,0 +1,72 @@
+{
+  "endpoint": "https://api.venice.ai/api/v1",
+  "roles": {
+    "proposer": "glm-5-3-flash-uncensored",
+    "critic": "deepseek-v4-1-flash-1017-uncensored",
+    "captain": "glm-5-3-flash-uncensored"
+  },
+  "models_list": {
+    "ok": true,
+    "outcome": "reachable",
+    "http_status": 200,
+    "endpoint": "https://api.venice.ai/api/v1",
+    "model_count": 142,
+    "model_ids": {
+      "proposer": "glm-5-3-flash-uncensored",
+      "critic": "deepseek-v4-1-flash-1017-uncensored",
+      "captain": "glm-5-3-flash-uncensored"
+    },
+    "presence": {
+      "proposer": true,
+      "critic": true,
+      "captain": true
+    },
+    "sample_ids": [
+      "gemini-4-carbon",
+      "gemini-4-argon",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
+      "gemini-3-6-flash",
+      "gemini-3-7-flash",
+      "gemini-3-8-flash",
+      "gemini-3-5-flash-lite",
+      "z-ai-glm-5-3",
+      "z-ai-glm-5-3-flash",
+      "zai-org-glm-5-2",
+      "zai-org-glm-5-1",
+      "z-ai-glm-5-turbo",
+      "z-ai-glm-5v-turbo",
+      "olafangensan-glm-4.7-flash-heretic"
+    ],
+    "elapsed_s": 1.035
+  },
+  "probes": {
+    "proposer": {
+      "ok": true,
+      "outcome": "answered",
+      "model": "glm-5-3-flash-uncensored",
+      "http_status": 200,
+      "elapsed_s": 1.117,
+      "error": "",
+      "text_head": "READY"
+    },
+    "critic": {
+      "ok": true,
+      "outcome": "answered",
+      "model": "deepseek-v4-1-flash-1017-uncensored",
+      "http_status": 200,
+      "elapsed_s": 0.875,
+      "error": "",
+      "text_head": "READY"
+    },
+    "captain": {
+      "ok": true,
+      "outcome": "answered",
+      "model": "glm-5-3-flash-uncensored",
+      "http_status": 200,
+      "elapsed_s": 1.096,
+      "error": "",
+      "text_head": "READY"
+    }
+  }
+}

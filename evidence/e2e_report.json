@@ -1,0 +1,303 @@
+{
+  "steps": [
+    {
+      "step": "1. detect seeded telemetry pattern",
+      "passed": true,
+      "detail": "4 finding(s), precision 1.0, recall 1.0",
+      "payload": {
+        "capture_id": "capture-42",
+        "seed": 42,
+        "event_count": 104,
+        "session_count": 42,
+        "findings": 4,
+        "critical_or_high": [
+          "F-read-burst-203.0.113.7-prod-billing",
+          "F-egress-atk-exfil",
+          "F-acl-atk-acl",
+          "F-auth-spray-203.0.113.9"
+        ],
+        "seeded_stages_found": [
+          "F-egress-atk-exfil",
+          "F-acl-atk-acl"
+        ],
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "pattern_found": true,
+        "evidence": {
+          "id": "F-read-burst-203.0.113.7-prod-billing",
+          "title": "Read burst on prod-billing from 203.0.113.7",
+          "severity": "high",
+          "technique": "collection",
+          "evidence": [
+            "atk-read-0",
+            "atk-read-1",
+            "atk-read-2",
+            "atk-read-3",
+            "atk-read-4",
+            "atk-read-5"
+          ],
+          "sessions": [
+            "sess-0022"
+          ],
+          "detail": "6 GetObject calls on one bucket from one address",
+          "detected_at": "2026-12-01T03:40:20Z"
+        },
+        "false_positives": []
+      }
+    },
+    {
+      "step": "2. compare seven benchmark arms",
+      "passed": true,
+      "detail": "best A F1 1.0; control clean: True",
+      "payload": {
+        "means": {
+          "A": 1.0,
+          "B": 0.666667,
+          "C": 0.666667,
+          "D": 0.417508,
+          "E": 0.666667,
+          "F": 0.666667,
+          "G": 0.666667
+        },
+        "best": "A"
+      }
+    },
+    {
+      "step": "3. independent reproduction (separate process)",
+      "passed": true,
+      "detail": "pid 31968, identical finding ids: True",
+      "payload": {
+        "ok": true,
+        "data": {
+          "findings": 4,
+          "ids": [
+            "F-read-burst-203.0.113.7-prod-billing",
+            "F-egress-atk-exfil",
+            "F-acl-atk-acl",
+            "F-auth-spray-203.0.113.9"
+          ],
+          "stable_across_calls": true,
+          "recall": 1.0,
+          "pid": 31968
+        }
+      }
+    },
+    {
+      "step": "4a. record discovery on the board",
+      "passed": true,
+      "detail": "board record disc-9c93de46e9 status reproduced",
+      "payload": {
+        "id": "disc-9c93de46e9"
+      }
+    },
+    {
+      "step": "4b. draft and validate the skill",
+      "passed": true,
+      "detail": "cloud-read-burst-detector@1.0.0 tests passed: True",
+      "payload": {
+        "skill": "cloud-read-burst-detector",
+        "version": "1.0.0",
+        "files": [
+          "fixtures.json",
+          "manifest.json",
+          "skill.py",
+          "test_skill.py"
+        ]
+      }
+    },
+    {
+      "step": "4c. install the skill and link it to the discovery",
+      "passed": true,
+      "detail": "installed cloud-read-burst-detector@1.0.0",
+      "payload": {
+        "name": "cloud-read-burst-detector",
+        "version": "1.0.0",
+        "status": "installed",
+        "path": "C:\\Users\\KATHY\\.cline\\data\\workspaces\\chat\\qaccs-mcp\\data\\skills\\installed\\cloud-read-burst-detector\\1.0.0",
+        "previous_version": null,
+        "discovery_id": "disc-9c93de46e9"
+      }
+    },
+    {
+      "step": "5. invoke the installed skill from a fresh process",
+      "passed": true,
+      "detail": "flagged=True, hits=[{'src_ip': '203.0.113.7', 'resource': 'prod-billing', 'count': 3}]",
+      "payload": {
+        "ok": true,
+        "data": {
+          "summary": "1 read-burst group(s) at or above 3",
+          "data": {
+            "flagged": true,
+            "hits": [
+              {
+                "src_ip": "203.0.113.7",
+                "resource": "prod-billing",
+                "count": 3
+              }
+            ],
+            "rule": {
+              "action": "s3:GetObject",
+              "kind": "read_burst",
+              "min_count": 3
+            }
+          },
+          "assumptions": [
+            "events carry action, src_ip and resource fields"
+          ]
+        }
+      }
+    },
+    {
+      "step": "6. skill and board record survive restart",
+      "passed": true,
+      "detail": "board=reproduced skill_installed=True linked=cloud-read-burst-detector@1.0.0",
+      "payload": {
+        "ok": true,
+        "data": {
+          "board_record": true,
+          "board_status": "reproduced",
+          "skill_installed": true,
+          "skill_path_exists": true,
+          "linked": "cloud-read-burst-detector@1.0.0",
+          "installed_skills": [
+            {
+              "name": "cloud-read-burst-detector",
+              "version": "1.0.0",
+              "discovery_id": "disc-9c93de46e9",
+              "description": "Verified detector from discovery disc-9c93de46e9",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-525cbf",
+              "version": "1.0.0",
+              "discovery_id": "disc-5c5b795754",
+              "description": "Verified detector from discovery disc-5c5b795754",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-cae1e6",
+              "version": "1.0.0",
+              "discovery_id": "disc-413d2ac945",
+              "description": "Verified detector from discovery disc-413d2ac945",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-b0ffd7",
+              "version": "1.0.0",
+              "discovery_id": "disc-6ff6490487",
+              "description": "Verified detector from discovery disc-6ff6490487",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-52a438",
+              "version": "1.0.0",
+              "discovery_id": "disc-e87caae43b",
+              "description": "Verified detector from discovery disc-e87caae43b",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-rollback-97d01c",
+              "version": "1.0.0",
+              "discovery_id": "disc-d2c232cae7",
+              "description": "Verified detector from discovery disc-d2c232cae7",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            },
+            {
+              "name": "test-read-burst-bce058",
+              "version": "1.0.0",
+              "discovery_id": "disc-c20a4332a0",
+              "description": "Verified detector from discovery disc-c20a4332a0",
+              "rule": {
+                "kind": "read_burst",
+                "action": "s3:GetObject",
+                "min_count": 3
+              }
+            }
+          ],
+          "db": "C:\\Users\\KATHY\\.cline\\data\\workspaces\\chat\\qaccs-mcp\\data\\qaccs.sqlite3"
+        }
+      }
+    },
+    {
+      "step": "7. Hermes plans and executes against the toolbelt",
+      "passed": true,
+      "detail": "2 step(s), 0 failure(s)",
+      "payload": {
+        "steps": [
+          {
+            "step": 1,
+            "tool": "telemetry.seeded_pattern",
+            "ok": true,
+            "preview": "{\"capture_id\": \"capture-42\", \"seed\": 42, \"event_count\": 104, \"session_count\": 42, \"findings\": 4, \"critical_or_high\": [\"F-read-burst-203.0.113.7-prod-billing\", \"F-egress-atk-exfil\", \"F-acl-atk-acl\", \"F-auth-spray-203.0.113.9\"], \"seeded_stages_found\": [\"F-egress-atk-exfil\", \"F-acl-atk-acl\"], \"precision\": 1.0, \"recall\": 1.0, \"f1\": 1.0, \"pattern_found\": true, \"evidence\": {\"id\": \"F-read-burst-203.0.113"
+          },
+          {
+            "step": 2,
+            "tool": "telemetry.analyze",
+            "ok": true,
+            "preview": "{\"schema\": \"qaccs-telemetry/1.0\", \"capture_id\": \"capture-42\", \"seed\": 42, \"injected\": true, \"event_count\": 104, \"session_count\": 42, \"findings\": [{\"id\": \"F-read-burst-203.0.113.7-prod-billing\", \"title\": \"Read burst on prod-billing from 203.0.113.7\", \"severity\": \"high\", \"technique\": \"collection\", \"evidence\": [\"atk-read-0\", \"atk-read-1\", \"atk-read-2\", \"atk-read-3\", \"atk-read-4\", \"atk-read-5\"], \"sess"
+          }
+        ],
+        "failures": []
+      }
+    }
+  ],
+  "failures": [],
+  "commands": [
+    "python scripts/e2e_demo.py",
+    "python -m pytest tests -q",
+    "python server.py --port 8017   # then POST JSON-RPC to /mcp",
+    "python scripts/probe_models.py"
+  ],
+  "summary": {
+    "steps": 9,
+    "passed": 9,
+    "failed": 0,
+    "discovery_id": "disc-9c93de46e9",
+    "skill": "cloud-read-burst-detector@1.0.0",
+    "mcp_tools": 104,
+    "agent_tools": 212,
+    "best_arm": "A",
+    "benchmark_means": {
+      "A": 1.0,
+      "B": 0.666667,
+      "C": 0.666667,
+      "D": 0.417508,
+      "E": 0.666667,
+      "F": 0.666667,
+      "G": 0.666667
+    },
+    "ablation_deltas": {
+      "remove_feedback": 0.0,
+      "freeze_operators": -0.166667,
+      "disable_fusion": -0.166667
+    },
+    "control_clean": true,
+    "detection_precision": 1.0,
+    "detection_recall": 1.0
+  }
+}

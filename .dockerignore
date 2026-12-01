@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# secrets and local state - never bake these into an image
+.env
+.env.*
+!.env.example
+data/
+*.sqlite3*
+
+# local scratch
+_*.log
+_*.out
+_*.txt
+evidence/runtime/
+
+# vcs / docs noise
+.git/
+.gitignore
+node_modules/
+interop/rust/target/
+kali/

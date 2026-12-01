@@ -1,0 +1,97 @@
+"""Protocol, registry and secret-handling tests."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+import app.tools  # noqa: F401  (registers the MCP surface)
+from app import venice
+from app.config import MODEL_ROLES, SETTINGS
+from app.http_server import _handle
+from app.registry import TOOLS, call_tool, list_tools
+
+
+def test_initialize_returns_protocol_and_instructions() -> None:
+    res = _handle({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                   "params": {"protocolVersion": "2025-06-18"}})
+    assert res["result"]["protocolVersion"] == "2025-06-18"
+    assert res["result"]["capabilities"]["tools"]["listChanged"] is False
+    assert "QAC Cybersecurity" in res["result"]["instructions"]
+
+
+def test_tools_list_matches_registry() -> None:
+    res = _handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    names = {t["name"] for t in res["result"]["tools"]}
+    assert names == set(TOOLS)
+    assert len(names) >= 75, "the plugin must expose at least 75 MCP tools"
+
+
+def test_every_tool_has_a_valid_schema() -> None:
+    for item in list_tools():
+        schema = item["inputSchema"]
+        assert schema["type"] == "object"
+        assert isinstance(schema["properties"], dict)
+        for name in schema["required"]:
+            assert name in schema["properties"]
+
+
+def test_tools_call_success_and_error_paths() -> None:
+    ok = _handle({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                  "params": {"name": "ping", "arguments": {}}})
+    assert ok["result"]["isError"] is False
+    assert ok["result"]["structuredContent"]["ok"] is True
+
+    missing = _handle({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                       "params": {"name": "rule_py_eval", "arguments": {}}})
+    assert missing["result"]["isError"] is True
+    assert "missing required argument" in missing["result"]["structuredContent"]["summary"]
+
+    bad = _handle({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                   "params": {"name": "review_code",
+                              "arguments": {"source": "eval(x)", "language": 5}}})
+    assert "invalid argument" in bad["result"]["structuredContent"]["summary"]
+
+
+def test_unknown_method_and_bad_arguments() -> None:
+    assert _handle({"jsonrpc": "2.0", "id": 6, "method": "nope"})["error"]["code"] == -32601
+    assert _handle({"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                    "params": {"name": "ping", "arguments": []}})["error"]["code"] == -32602
+
+
+def test_legacy_lab_alias_resolves() -> None:
+    res = _handle({"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+                   "params": {"name": "getHealth", "arguments": {}}})
+    assert res["result"]["structuredContent"]["data"]["server"] == "qaccs-mcp"
+
+
+def test_unknown_tool_is_reported_not_raised() -> None:
+    result = call_tool("does_not_exist", {})
+    assert result["ok"] is False
+    assert "Unknown tool" in result["summary"]
+
+
+def test_model_ids_are_passed_through_verbatim() -> None:
+    """No substitution: the configured IDs are exactly what the payload carries."""
+    assert MODEL_ROLES["proposer"] == SETTINGS.venice_model_1
+    assert MODEL_ROLES["critic"] == SETTINGS.venice_model_2
+    assert MODEL_ROLES["captain"] == SETTINGS.captain_model
+    info = json.dumps(venice.status())
+    assert "none - model IDs are passed through verbatim" in info
+    assert SETTINGS.venice_api_key not in info
+
+
+def test_redaction_removes_the_key() -> None:
+    if not SETTINGS.venice_api_key:
+        pytest.skip("no key configured")
+    leaked = f"Authorization: Bearer {SETTINGS.venice_api_key}"
+    assert SETTINGS.venice_api_key not in venice.redact(leaked)
+    assert "[redacted]" in venice.redact(leaked)
+
+
+def test_role_swap_is_reversible() -> None:
+    before = venice.roles()
+    swapped = venice.swap_roles()
+    assert swapped["proposer"] == before["critic"]
+    venice.swap_roles()
+    assert venice.roles() == before

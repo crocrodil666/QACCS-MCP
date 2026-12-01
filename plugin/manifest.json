@@ -1,0 +1,68 @@
+{
+  "name": "QAC Cybersecurity",
+  "slug": "qac-cybersecurity",
+  "publisher": "OneNess Technologies",
+  "version": "1.0.0",
+  "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, code review, artifact analysis, telemetry, and reproducible skill discovery.",
+  "base_url": "https://qaccs-mcp.onrender.com",
+  "url": "https://qaccs-mcp.onrender.com/mcp",
+  "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
+  "health_endpoint": "https://qaccs-mcp.onrender.com/healthz",
+  "transport": "streamable-http",
+  "protocol": "2025-06-18",
+  "auth": {
+    "type": "bearer-optional",
+    "header": "Authorization: Bearer <MCP_AUTH_TOKEN>",
+    "note": "Public read-only tools are reachable without a header so the QAC Lab chat bridge can install the plugin. Set MCP_AUTH_TOKEN and MCP_ALLOW_ANONYMOUS=false for a closed deployment."
+  },
+  "models": {
+    "provider": "Venice.ai",
+    "base_url": "https://api.venice.ai/api/v1",
+    "model_1": "glm-5-3-flash-uncensored",
+    "model_2": "deepseek-v4-1-flash-1017-uncensored",
+    "proposer": "glm-5-3-flash-uncensored",
+    "critic": "deepseek-v4-1-flash-1017-uncensored",
+    "captain": "glm-5-3-flash-uncensored",
+    "captain_note": "Almo 0.1 captain is pinned to glm-5-3-flash-uncensored",
+    "substitution": "none - IDs are passed through verbatim"
+  },
+  "tools": 104,
+  "agent_tools": 212,
+  "lab_bridge_aliases": ["ping", "getHealth", "askCaptain"],
+  "categories": [
+    "code-review", "artifacts", "telemetry", "quantum", "graphs", "fusion",
+    "interop", "skills", "discovery-board", "benchmark", "agents"
+  ],
+  "skills": 0,
+  "public": true,
+  "license": "Proprietary - OneNess Technologies",
+  "homepage": "https://github.com/OneNessTORBlockchain/QACCS-MCP",
+  "support": "bspgrowtech@gmail.com",
+  "features": [
+    "104 MCP tools and a 212-tool Hermes toolbelt",
+    "Versioned execution graphs: agent as data, as operator, as author",
+    "Fusion of states, operators and graphs; coupled vs independent execution",
+    "Cirq superposition, CHSH entanglement witness and teleportation fidelity",
+    "Seven benchmark arms (A-G) with ablations, seeds, a control and held-out cases",
+    "Defensive code review for Python, Rust and JavaScript with verified patches",
+    "Local artifact inspection with signature false-positive scoring",
+    "Offline synthetic telemetry triage with per-finding evidence",
+    "Auto-packaged, versioned skills with quarantine, rollback and pinned versions",
+    "Durable Discovery Board and skill registry (SQLite on a Render disk)"
+  ],
+  "data_policy": {
+    "boundaries": "Defensive only: code you own, local or synthetic artifacts, offline telemetry fixtures.",
+    "credentials": "Model keys stay in the server environment; workers receive no credentials.",
+    "network": "Only the configured Venice endpoint is contacted."
+  },
+  "install": {
+    "marketplace": "Publish this manifest in the QAC Lab Plugins directory (public=true) pointing url at the /mcp endpoint.",
+    "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public}",
+    "direct_client": {
+      "transport": "streamable-http",
+      "url": "https://qaccs-mcp.onrender.com/mcp",
+      "headers": {"Authorization": "Bearer <MCP_AUTH_TOKEN>"},
+      "example": "curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
+    }
+  }
+}

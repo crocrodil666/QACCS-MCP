@@ -1,0 +1,13 @@
+# Exact pins installed by the Docker image (produced from a working environment).
+mcp==1.29.0
+cirq-core==1.7.0
+fastapi==0.141.1
+uvicorn==0.32.1
+httpx==0.28.1
+pydantic==2.13.5
+numpy==2.4.6
+scipy==1.17.1
+starlette==1.7.0
+sympy==1.14.0
+duet==0.2.9
+pytest==8.3.4

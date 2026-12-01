@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: qaccs-mcp
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    disk:
+      name: qaccs-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATA_DIR
+        value: /var/data
+      - key: PUBLIC_BASE_URL
+        value: https://qaccs-mcp.onrender.com
+      # Venice.ai gateway. The key is set in the dashboard and never committed.
+      - key: VENICE_API_KEY
+        sync: false
+      - key: VENICE_BASE_URL
+        value: https://api.venice.ai/api/v1
+      # Exact provider model IDs, passed through verbatim.
+      - key: VENICE_MODEL_1
+        value: glm-5-3-flash-uncensored
+      - key: VENICE_MODEL_2
+        value: deepseek-v4-1-flash-1017-uncensored
+      # Almo 0.1 captain is pinned to Model 1.
+      - key: CAPTAIN_MODEL
+        value: glm-5-3-flash-uncensored
+      - key: ALLOW_LIVE_MODELS
+        value: "true"
+      - key: VENICE_TIMEOUT
+        value: "90"
+      - key: VENICE_MAX_TOKENS
+        value: "1600"
+      - key: MCP_ALLOW_ANONYMOUS
+        value: "true"
+      - key: MCP_AUTH_TOKEN
+        sync: false
+      - key: SANDBOX_SECONDS
+        value: "20"
+      - key: MAX_FIXTURE_BYTES
+        value: "4194304"
+      - key: PYTHON_VERSION
+        value: 3.11.9
