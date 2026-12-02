@@ -823,7 +823,7 @@ def fusion_ability_audit(seed: int = 40) -> dict[str, Any]:
             continue
         results[aid] = outcome["passed"]
     registered = sorted(ABILITIES)
-    advertised = sorted(doctrine.ability_ids())
+    advertised = sorted(doctrine.fusion_ids())
     return _result("fusion_ability_audit",
                    {"audited": len(results), "passed": sum(results.values()),
                     "failed": sorted(k for k, v in results.items() if not v),

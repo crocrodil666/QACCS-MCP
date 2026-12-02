@@ -118,3 +118,23 @@ def test_operator_charter_is_appended_last_and_authoritative(monkeypatch) -> Non
     assert prompt.count("Operator charter") == 1
     assert "supersedes any scope statement" in prompt
 
+
+
+def test_healthz_reports_the_new_version_and_the_charter() -> None:
+    from app.http_server import healthz
+
+    body = healthz()
+    assert body["version"] == "1.3.0"
+    assert body["tools"] >= 141
+    assert body["config_problems"] == []
+    assert body["charter"]["check"]["ok"] is True
+    assert body["charter"]["corpus"]["patterns"] >= 60
+    assert body["charter"]["phases"] == ["P0", "P1", "P2", "P3", "P4"]
+
+
+def test_healthz_carries_no_key_material() -> None:
+    from app.http_server import healthz
+
+    text = json.dumps(healthz())
+    assert "sk-" not in text and "rnd_" not in text
+    assert "private" not in text.lower()

@@ -22,17 +22,17 @@ Cirq 1.7.0, Node 24.19.0, Docker 29.8.0) and is reproducible with the command sh
 
 | Claim | Measured | Command |
 |---|---|---|
-| MCP tools exposed | **114** | `python scripts/live_http_check.py` |
+| MCP tools exposed | **141** | `python scripts/live_http_check.py` |
 | Hermes agent toolbelt | **253** tools (23 mutating) | `python -c "from app import agent; print(agent.toolbelt().counts())"` |
 | Test suite | **55 passed** | `python -m pytest tests -q` |
 | Verified cycles 1–20 | **20/20 PASS** | `python scripts/doctrine_cycles.py` |
 | Chartered fusion abilities 21–40 | **20/20** pass their own invariants | `python scripts/doctrine_cycles.py` |
 | Cryptographic cycles 1–20 | **20/20** pass their stated hypothesis | `python scripts/doctrine_cycles.py` |
 | Cross-language middleware | 7 targets generated and statically validated; **python and javascript executed and agree** | `pytest -k middleware` |
-| Production mode (live HTTP) | `mode=production`, anonymous `tools/list` → **401**, bearer → **200 with 114 tools**, `config_problems` empty | `evidence/production_mode.json`, `evidence/lab_plugin.json` |
+| Production mode (live HTTP) | `mode=production`, anonymous `tools/list` → **401**, bearer → **200 with 141 tools**, `config_problems` empty | `evidence/production_mode.json`, `evidence/lab_plugin.json` |
 | Live HTTP protocol | initialize, tools/list, 4 × tools/call, invalid-request rejection, SSE — **0 failures** | `python scripts/live_http_check.py` |
-| Docker image | 1.1.0 rebuilt: **219 MB**, 114 tools at `/healthz`, production mode healthy | `docker build -t qaccs-mcp:1.1.0 .` |
-| QAC Lab plugin | published as `plugin_qaccs_cyber`; the Lab's own verifier returns **3/3 PASS, 114/114 tools in 0.5 s** | `evidence/lab_plugin.json` |
+| Docker image | 1.1.0 rebuilt: **219 MB**, 141 tools at `/healthz`, production mode healthy | `docker build -t qaccs-mcp:1.1.0 .` |
+| QAC Lab plugin | published as `plugin_qaccs_cyber`; the Lab's own verifier returns **3/3 PASS** at 114 tools on the 1.1.0 build | `evidence/lab_plugin.json` |
 | Venice model IDs | endpoint HTTP 200, **142 models**, both IDs present, all three roles answered "READY" | `python scripts/probe_models.py` |
 | Seeded telemetry pattern | precision **1.0**, recall **1.0**, 0 false positives on clean captures | `python scripts/e2e_demo.py` |
 | Code review fixtures | 26 findings across Python/Rust/JS, **0 false positives** on benign fixtures | `pytest tests/test_engine.py -q` |
@@ -71,6 +71,55 @@ cannot reorder candidates by fidelity, so no advantage exists there. Quantum wor
 **No breakthrough is claimed.** The defensible results are: the detector pipeline works
 on known-answer fixtures with zero false positives, and the skill lifecycle is real
 (evidence → tests → install → fresh-process invoke → restart persistence).
+
+## The machine charter (v2)
+
+`app/charter.py` ships the operating charter the agents run under, and every
+capability it names is verified at import time by `doctrine.charter_check()` — if a
+tool or language disappears, the doctrine refuses to build rather than advertising a
+phantom. `GET /healthz` and `doctrine.summary()` both expose the check result.
+
+The charter is a five-phase kill chain, in order, no skipping:
+
+| Phase | Budget | What it does | Tool |
+|---|---|---|---|
+| P0 surface | 15 min, read-only | DNS, cert SANs, robots, OpenAPI, exposed `.env` | `cybernetics.surface_map` |
+| P1 key | the money phase | credential scan that derives the controlling address | `cybernetics.secret_scan` |
+| P1 corpus | read-only | fingerprint a bundle against an admin/config selector index | `cybernetics.corpus_fingerprint` |
+| P2 authority | read-only | admin/owner/proxy/7702 enumeration, custody scored | `cybernetics.role_graph` |
+| P3 execution | Hermes loop | compile, fork, simulate, score from the trace | `ability.*` + `cybernetics.simulate_and_score` |
+| P4 exit | ten minutes | freezable assets out first, native as the landing | `cybernetics.exit_plan` |
+
+Two properties are load-bearing and are tested rather than asserted:
+
+- **A read path is never scored.** `cybernetics.score(None)` returns `net=None` and
+  `epistemic()` cannot reach `PROVEN` without a trace, so `gross` can never be
+  reported as `net`.
+- **The corpus is computed, not transcribed.** `scripts/build_corpus.py` derives every
+  selector and topic with keccak-256; `tests/test_corpus.py` rebuilds it and compares
+  the digest. The index carries **65 entries across 8 families**, and the two the
+  charter quotes verbatim (`config()` `0x79502c55`, `getAllConfig()` `0x5794cd37`) are
+  spot-checked. It is an index over admin surfaces, not the historical 914-PoC corpus
+  itself — the honest count is what the build carries.
+
+The operator charter (`QACCS_LAB_CHARTER`) is appended after this one and still wins.
+
+## Execution toolchain (1.3.0)
+
+The 1.3.0 image is multi-stage: compilers, downloads and package installs happen in a
+builder stage, and the runtime receives finished trees with no `make`, no `.git` and no
+caches. Every archive is pinned by version *and* sha256 and re-verified with
+`sha256sum -c` during the build; base images are pinned by digest.
+
+Baked: rustc 1.85.0, cargo, `cargo-build-sbf` (solana platform-tools v1.42.1), solana
+CLI + `solana-test-validator` v4.4.2, anchor 1.2.2, foundry 1.10.1 (forge, cast, anvil,
+chisel), surfpool 1.8.0, node 22.23.5 with `@solana/web3.js` / `@solana/spl-token` /
+tsx, go 1.24.5, lua 5.4.7, clang, solc 0.8.30. Full list and reproduction commands in
+[`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md).
+
+Read-only is the default in two independent places: a call needs `broadcast: true`
+*and* `QACCS_ALLOW_BROADCAST` must be on, and a broadcast is confined to a loopback
+fork unless `QACCS_BROADCAST_ALLOW_REMOTE` lifts it.
 
 ## Capability doctrine (cycles 1–40)
 
@@ -311,7 +360,7 @@ app/cyber/matrix.py       classical recovery vs Cirq encoding
 app/skills.py             draft -> validate -> install -> quarantine -> rollback -> run
 app/discovery.py          durable Discovery Board
 app/agent.py              Hermes toolbelt (253 tools), planner, executor, doctrine-aware routes
-app/tools/*.py            the 114 MCP tools, registered by import
+app/tools/*.py            the 141 MCP tools, registered by import
 app/doctrine.py           cycles 1-20 verified, 21-40 chartered, exploration mandate
 app/fusion_abilities.py   the 20 executable fusion abilities (cycles 21-40)
 app/crypto_cycles.py      20 cryptographic experiments incl. SHA-256 and a padding oracle

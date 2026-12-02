@@ -1,0 +1,18 @@
+[package]
+name = "qaccs_counter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "QACCS execution fixture: a dependency-free SBF program the lab can build offline"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+
+[workspace]

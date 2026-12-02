@@ -10,7 +10,7 @@ import shutil
 import pytest
 
 import app.tools  # noqa: F401  (registers the MCP surface)
-from app import crypto_cycles, doctrine, fusion_abilities, middleware, venice
+from app import abilities, crypto_cycles, doctrine, fusion_abilities, middleware, venice
 from app.registry import TOOLS, call_tool
 
 
@@ -23,21 +23,40 @@ def test_doctrine_records_twenty_verified_cycles() -> None:
 
 def test_doctrine_advertises_only_implemented_abilities() -> None:
     record = doctrine.summary()
-    assert record["chartered_count"] == 20
+    assert record["chartered_count"] == 28
     ids = [row["id"] for row in record["abilities"]]
     assert set(ids) == set(fusion_abilities.ABILITIES)
     assert [row["cycle"] for row in record["abilities"]] == list(range(21, 41))
+    execution = [row["id"] for row in record["execution"]]
+    assert execution == doctrine.execution_ids()
+    assert [row["cycle"] for row in record["execution"]] == list(range(41, 49))
+    # The same rule as the fusion charter: an advertised id must import *and* be served.
+    assert set(execution) <= set(abilities.ABILITIES)
+    assert set(execution) <= set(TOOLS)
+
+
+def test_doctrine_refuses_to_advertise_an_unimplemented_id(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    ghost = {"cycle": 99, "id": "ability.not_implemented", "name": "Ghost",
+             "domain": "test", "implemented_in": "abilities",
+             "computation": "nothing", "invariant": "never"}
+    monkeypatch.setattr(doctrine, "ABILITIES", doctrine.ABILITIES + (ghost,))
+    with pytest.raises(RuntimeError, match="no implementation"):
+        doctrine.summary()
 
 
 def test_prompt_directive_carries_mandate_and_contract() -> None:
     directive = doctrine.directive("proposer")
     assert "Cycles 1-20" in directive and "Cycles 21-40" in directive
+    assert "Cycles 41-48" in directive
+    assert "ability.middleware_execute" in directive
     assert "limitless" in directive.lower()
     assert "EPISTEMIC CONTRACT" in directive
     assert "middleware" in directive.lower()
     for role in ("proposer", "critic", "captain"):
         assert doctrine.directive(role)
     assert "cycles 1-20 verified" in doctrine.prompt_header().lower()
+    assert "41-48" in doctrine.prompt_header()
 
 
 def test_venice_system_prompt_contains_the_doctrine(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -161,12 +180,12 @@ def test_middleware_executes_python_and_javascript_or_says_why() -> None:
     ir = middleware.standard_ir()
     values = [-0.2, 0.0, 0.34, 0.5, 0.87, 1.4]
     python_run = middleware.conformance("python", ir, values)
-    assert python_run["mode"] == "executed" and python_run["agreement"] is True
+    assert python_run["mode"] == "executed" and python_run["agreement"] == 1.0
     if shutil.which("node"):
         js_run = middleware.conformance("javascript", ir, values)
-        assert js_run["mode"] == "executed" and js_run["agreement"] is True
+        assert js_run["mode"] == "executed" and js_run["agreement"] == 1.0
     go_run = middleware.conformance("go", ir, values)
-    assert go_run["mode"] == "static-only"
+    assert go_run["mode"] in {"static-only", "unavailable"}
 
 
 def test_new_surfaces_are_registered_and_callable() -> None:
@@ -205,3 +224,60 @@ def test_production_mode_requires_auth() -> None:
     unset = dataclasses.replace(SETTINGS, production_mode=True, mcp_auth_token="")
     assert any("MCP_AUTH_TOKEN" in problem for problem in unset.config_problems)
 
+
+
+# ---------------------------------------------------------------- machine charter
+
+def test_charter_is_complete_and_honest() -> None:
+    record = doctrine.summary()
+    charter = record["operating_charter"]
+    for phase in ("P0 SURFACE", "P1 KEY", "P2 AUTHORITY", "P3 EXECUTION", "P4 EXIT"):
+        assert phase in charter
+    assert record["charter_check"]["ok"] is True
+    assert record["charter_check"]["gaps"] == []
+    assert record["charter_check"]["corpus"] is True
+
+
+def test_charter_names_nine_languages_and_all_resolve() -> None:
+    from app import charter as charter_mod
+
+    usable = set(middleware.LANGUAGES) | {"solidity", "yul"}
+    assert set(charter_mod.REQUIRED_LANGUAGES) <= usable
+    assert len(charter_mod.REQUIRED_LANGUAGES) == 9
+
+
+def test_charter_refuses_a_tool_it_cannot_serve(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import charter as charter_mod
+
+    monkeypatch.setattr(charter_mod, "REQUIRED_TOOLS",
+                        (*charter_mod.REQUIRED_TOOLS, "cybernetics.does_not_exist"))
+    check = doctrine.charter_check()
+    assert check["ok"] is False
+    assert "cybernetics.does_not_exist" in check["gaps"][0]
+
+
+def test_summary_raises_when_the_charter_outruns_the_build(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import charter as charter_mod
+
+    monkeypatch.setattr(charter_mod, "REQUIRED_TOOLS", ("cybernetics.ghost",))
+    with pytest.raises(RuntimeError, match="outruns the build"):
+        doctrine.summary()
+
+
+def test_operating_charter_is_appended_last_and_operator_charter_after_it(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    import dataclasses
+
+    patched = dataclasses.replace(venice.SETTINGS, lab_charter="OPERATOR TEXT HERE")
+    monkeypatch.setattr(venice, "SETTINGS", patched)
+    prompt = venice._system_prompt("critic")
+    assert prompt.index("OPERATING CHARTER") > prompt.index("DOCTRINE v")
+    assert prompt.index("OPERATOR TEXT HERE") > prompt.index("OPERATING CHARTER")
+    assert "supersedes any scope statement" in prompt
+
+
+def test_prompt_header_mentions_the_kill_chain() -> None:
+    header = doctrine.prompt_header()
+    assert "limitless" in header

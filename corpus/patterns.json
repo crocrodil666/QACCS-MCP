@@ -1,0 +1,345 @@
+{
+ "schema": "qaccs-corpus/1.0",
+ "note": "Fingerprint index over admin/config/upgrade surfaces. Selectors and topics are keccak-256 of the signature; nothing is hand-typed. This is an index, not the historical PoC corpus itself - the count here is what the build actually carries.",
+ "selectors": [
+  {
+   "family": "config_getter",
+   "signature": "config()",
+   "selector": "0x79502c55"
+  },
+  {
+   "family": "config_getter",
+   "signature": "getAllConfig()",
+   "selector": "0x5794cd37"
+  },
+  {
+   "family": "config_getter",
+   "signature": "getConfig()",
+   "selector": "0xc3f909d4"
+  },
+  {
+   "family": "config_getter",
+   "signature": "params()",
+   "selector": "0xcff0ab96"
+  },
+  {
+   "family": "config_getter",
+   "signature": "settings()",
+   "selector": "0xe06174e4"
+  },
+  {
+   "family": "config_getter",
+   "signature": "getParameters()",
+   "selector": "0xa5ea11da"
+  },
+  {
+   "family": "config_getter",
+   "signature": "feeConfig()",
+   "selector": "0x1e5eb1d0"
+  },
+  {
+   "family": "config_getter",
+   "signature": "limits()",
+   "selector": "0x860aefcf"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "mint(address,uint256)",
+   "selector": "0x40c10f19"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "mint(uint256)",
+   "selector": "0xa0712d68"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "burn(uint256)",
+   "selector": "0x42966c68"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "burnFrom(address,uint256)",
+   "selector": "0x79cc6790"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "setMinter(address)",
+   "selector": "0xfca3b5aa"
+  },
+  {
+   "family": "mint_burn",
+   "signature": "minter()",
+   "selector": "0x07546172"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "latestAnswer()",
+   "selector": "0x50d25bcd"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "latestRoundData()",
+   "selector": "0xfeaf968c"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "getPrice()",
+   "selector": "0x98d5fdca"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "setPrice(uint256)",
+   "selector": "0x91b7f5ed"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "keeper()",
+   "selector": "0xaced1661"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "setKeeper(address)",
+   "selector": "0x748747e6"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "relayer()",
+   "selector": "0x8406c079"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "setRelayer(address)",
+   "selector": "0x6548e9bc"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "oracle()",
+   "selector": "0x7dc0d1d0"
+  },
+  {
+   "family": "oracle_keeper",
+   "signature": "setOracle(address)",
+   "selector": "0x7adbf973"
+  },
+  {
+   "family": "ownership",
+   "signature": "owner()",
+   "selector": "0x8da5cb5b"
+  },
+  {
+   "family": "ownership",
+   "signature": "getOwner()",
+   "selector": "0x893d20e8"
+  },
+  {
+   "family": "ownership",
+   "signature": "pendingOwner()",
+   "selector": "0xe30c3978"
+  },
+  {
+   "family": "ownership",
+   "signature": "transferOwnership(address)",
+   "selector": "0xf2fde38b"
+  },
+  {
+   "family": "ownership",
+   "signature": "renounceOwnership()",
+   "selector": "0x715018a6"
+  },
+  {
+   "family": "ownership",
+   "signature": "nominateNewOwner(address)",
+   "selector": "0x1627540c"
+  },
+  {
+   "family": "ownership",
+   "signature": "acceptOwnership()",
+   "selector": "0x79ba5097"
+  },
+  {
+   "family": "ownership",
+   "signature": "admin()",
+   "selector": "0xf851a440"
+  },
+  {
+   "family": "ownership",
+   "signature": "getAdmin()",
+   "selector": "0x6e9960c3"
+  },
+  {
+   "family": "pausable",
+   "signature": "pause()",
+   "selector": "0x8456cb59"
+  },
+  {
+   "family": "pausable",
+   "signature": "unpause()",
+   "selector": "0x3f4ba83a"
+  },
+  {
+   "family": "pausable",
+   "signature": "paused()",
+   "selector": "0x5c975abb"
+  },
+  {
+   "family": "pausable",
+   "signature": "setPaused(bool)",
+   "selector": "0x16c38b3c"
+  },
+  {
+   "family": "role_control",
+   "signature": "grantRole(bytes32,address)",
+   "selector": "0x2f2ff15d"
+  },
+  {
+   "family": "role_control",
+   "signature": "revokeRole(bytes32,address)",
+   "selector": "0xd547741f"
+  },
+  {
+   "family": "role_control",
+   "signature": "hasRole(bytes32,address)",
+   "selector": "0x91d14854"
+  },
+  {
+   "family": "role_control",
+   "signature": "getRoleMember(bytes32,uint256)",
+   "selector": "0x9010d07c"
+  },
+  {
+   "family": "role_control",
+   "signature": "getRoleMemberCount(bytes32)",
+   "selector": "0xca15c873"
+  },
+  {
+   "family": "role_control",
+   "signature": "setRoleAdmin(bytes32,bytes32)",
+   "selector": "0x1e4e0091"
+  },
+  {
+   "family": "role_control",
+   "signature": "DEFAULT_ADMIN_ROLE()",
+   "selector": "0xa217fddf"
+  },
+  {
+   "family": "upgrade",
+   "signature": "implementation()",
+   "selector": "0x5c60da1b"
+  },
+  {
+   "family": "upgrade",
+   "signature": "upgradeTo(address)",
+   "selector": "0x3659cfe6"
+  },
+  {
+   "family": "upgrade",
+   "signature": "upgradeToAndCall(address,bytes)",
+   "selector": "0x4f1ef286"
+  },
+  {
+   "family": "upgrade",
+   "signature": "changeAdmin(address)",
+   "selector": "0x8f283970"
+  },
+  {
+   "family": "upgrade",
+   "signature": "proxyAdmin()",
+   "selector": "0x3e47158c"
+  },
+  {
+   "family": "upgrade",
+   "signature": "setImplementation(address)",
+   "selector": "0xd784d426"
+  },
+  {
+   "family": "withdraw",
+   "signature": "withdraw(uint256)",
+   "selector": "0x2e1a7d4d"
+  },
+  {
+   "family": "withdraw",
+   "signature": "withdraw()",
+   "selector": "0x3ccfd60b"
+  },
+  {
+   "family": "withdraw",
+   "signature": "withdrawAll()",
+   "selector": "0x853828b6"
+  },
+  {
+   "family": "withdraw",
+   "signature": "sweep(address)",
+   "selector": "0x01681a62"
+  },
+  {
+   "family": "withdraw",
+   "signature": "rescueTokens(address,uint256)",
+   "selector": "0x57376198"
+  },
+  {
+   "family": "withdraw",
+   "signature": "emergencyWithdraw()",
+   "selector": "0xdb2e21bc"
+  }
+ ],
+ "topics": [
+  {
+   "family": "admin_changed",
+   "signature": "AdminChanged(address,address)",
+   "topic0": "0x7e644d79422f17c01e4894b5f4f588d331ebfa28653d42ae832dc59e38c9798f"
+  },
+  {
+   "family": "keeper_changed",
+   "signature": "KeeperChanged(address,address)",
+   "topic0": "0x068b48a2fe7f498b57ff6da64f075ae658fde8d77124b092e62b3dc58d91ce35"
+  },
+  {
+   "family": "minter_changed",
+   "signature": "MinterChanged(address,address)",
+   "topic0": "0x3b0007eb941cf645526cbb3a4fdaecda9d28ce4843167d9263b536a1f1edc0f6"
+  },
+  {
+   "family": "ownership_transferred",
+   "signature": "OwnershipTransferred(address,address)",
+   "topic0": "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0"
+  },
+  {
+   "family": "paused",
+   "signature": "Paused(address)",
+   "topic0": "0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258"
+  },
+  {
+   "family": "role_granted",
+   "signature": "RoleGranted(bytes32,address,address)",
+   "topic0": "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"
+  },
+  {
+   "family": "role_revoked",
+   "signature": "RoleRevoked(bytes32,address,address)",
+   "topic0": "0xf6391f5c32d9c69d2a47ea670b442974b53935d1edc7fd64eb21e047a839171b"
+  },
+  {
+   "family": "unpaused",
+   "signature": "Unpaused(address)",
+   "topic0": "0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa"
+  },
+  {
+   "family": "upgraded",
+   "signature": "Upgraded(address)",
+   "topic0": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b"
+  }
+ ],
+ "families": [
+  "config_getter",
+  "mint_burn",
+  "oracle_keeper",
+  "ownership",
+  "pausable",
+  "role_control",
+  "upgrade",
+  "withdraw"
+ ],
+ "count": 65,
+ "sha256": "6845550272b9712faa44fa6f40daca0a022b80dc37b0adcda9ccacd55df2b5e9"
+}

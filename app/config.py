@@ -38,12 +38,12 @@ _load_env_file(ROOT / ".env")
 
 SERVER_NAME = "qaccs-mcp"
 SERVER_TITLE = "QAC Cybersecurity"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "1.3.0"
 PUBLISHER = "OneNess Technologies"
 SLUG = "qac-cybersecurity"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST_PROTOCOL = PROTOCOL_VERSIONS[0]
-USER_AGENT = "QACCS-MCP/1.1 (+OneNess Technologies)"
+USER_AGENT = "QACCS-MCP/1.2 (+OneNess Technologies)"
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -80,6 +80,18 @@ class Settings:
     sandbox_seconds: int = int(os.environ.get("SANDBOX_SECONDS", "20"))
     max_fixture_bytes: int = int(os.environ.get("MAX_FIXTURE_BYTES", str(4 * 1024 * 1024)))
     run_workers: int = int(os.environ.get("RUN_WORKERS", "2"))
+
+    # Execution abilities (1.2.0). Key paths and RPC endpoints arrive through the
+    # environment only; no key material is ever read from a file in this repo.
+    solana_keypair_path: str = os.environ.get("SOLANA_KEYPAIR_PATH", "").strip()
+    evm_private_key_path: str = os.environ.get("EVM_PRIVATE_KEY_PATH", "").strip()
+    solana_rpc_url: str = os.environ.get("SOLANA_RPC_URL", "").strip()
+    evm_rpc_url: str = os.environ.get("EVM_RPC_URL", "").strip()
+    # Read-only by default. A broadcast needs both an explicit `broadcast: true`
+    # argument on the call and this operator switch turned on, and it is confined
+    # to a loopback fork unless the operator lifts that restriction too.
+    broadcast_allowed: bool = _bool("QACCS_ALLOW_BROADCAST", False)
+    broadcast_allow_remote: bool = _bool("QACCS_BROADCAST_ALLOW_REMOTE", False)
 
     @property
     def db_path(self) -> Path:

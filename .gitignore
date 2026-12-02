@@ -22,6 +22,8 @@ _.*.log
 _*.log
 _*.out
 _*.txt
+_*.err
+_*.pid
 _cli_*.txt
 
 # rust build output (the linker is absent on some hosts; never commit artifacts)

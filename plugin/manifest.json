@@ -2,7 +2,7 @@
   "name": "QAC Cybersecurity",
   "slug": "qac-cybersecurity",
   "publisher": "OneNess Technologies",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
   "base_url": "https://qaccs-mcp.onrender.com",
   "url": "https://qaccs-mcp.onrender.com/mcp",
@@ -28,22 +28,57 @@
     "captain_note": "Almo 0.1 captain is pinned to glm-5-3-flash-uncensored",
     "substitution": "none - IDs are passed through verbatim"
   },
-  "tools": 114,
+  "tools": 141,
   "agent_tools": 253,
-  "lab_bridge_aliases": ["ping", "getHealth", "askCaptain", "getDoctrine"],
+  "lab_bridge_aliases": [
+    "ping",
+    "getHealth",
+    "askCaptain",
+    "getDoctrine"
+  ],
   "doctrine": {
-    "version": "2.0.0",
+    "version": "2.3.0",
     "verified_cycles": 20,
     "chartered_abilities": 20,
     "crypto_cycles": 20,
-    "middleware_targets": ["c", "go", "javascript", "lua", "python", "rust", "typescript"],
-    "executed_here": ["python", "javascript"],
-    "note": "Cycles 1-20 verified by deterministic validators; cycles 21-40 chartered and executable via fusion_ability_suite; 20 cryptographic cycles runnable via crypto_experiment_suite. Exploration is unbounded, claims are bounded."
+    "middleware_targets": [
+      "c",
+      "go",
+      "javascript",
+      "lua",
+      "python",
+      "rust",
+      "typescript"
+    ],
+    "executed_here": [
+      "python",
+      "javascript"
+    ],
+    "note": "Cycles 1-20 verified by deterministic validators; cycles 21-40 chartered and executable via fusion_ability_suite; 20 cryptographic cycles runnable via crypto_experiment_suite. Exploration is unbounded, claims are bounded. The 1.3.0 charter adds the five-phase kill chain; every capability it names is import-checked (doctrine.charter_check).",
+    "charter": "qac-cybernetics v2.0.0 (million dollar machine)",
+    "phases": [
+      "P0_SURFACE",
+      "P1_KEY",
+      "P2_AUTHORITY",
+      "P3_EXECUTION",
+      "P4_EXIT"
+    ]
   },
   "categories": [
-    "code-review", "artifacts", "telemetry", "quantum", "graphs", "fusion",
-    "interop", "skills", "discovery-board", "benchmark", "agents", "crypto",
-    "doctrine", "middleware"
+    "code-review",
+    "artifacts",
+    "telemetry",
+    "quantum",
+    "graphs",
+    "fusion",
+    "interop",
+    "skills",
+    "discovery-board",
+    "benchmark",
+    "agents",
+    "crypto",
+    "doctrine",
+    "middleware"
   ],
   "skills": 0,
   "public": true,
@@ -51,6 +86,7 @@
   "homepage": "https://github.com/crocrodil666/QACCS-MCP",
   "support": "bspgrowtech@gmail.com",
   "features": [
+    "141 MCP tools, 16 of them cybernetics lanes",
     "114 MCP tools and a 253-tool Hermes toolbelt",
     "Capability doctrine: 20 verified cycles, 20 chartered fusion abilities, 20 crypto cycles",
     "Cycle 10 performs a real SHA-256 length-extension forgery and shows HMAC survives it",
@@ -64,7 +100,10 @@
     "Local artifact inspection with signature false-positive scoring",
     "Offline synthetic telemetry triage with per-finding evidence",
     "Auto-packaged, versioned skills with quarantine, rollback and pinned versions",
-    "Durable Discovery Board and skill registry (SQLite on a Render disk)"
+    "Durable Discovery Board and skill registry (SQLite on a Render disk)",
+    "P1 key scan derives the address a found key controls (EIP-55 checksummed)",
+    "P4 exit planning separates freezable stablecoins from native landing assets",
+    "Baked toolchain: rustc, cargo, cargo-build-sbf, solana CLI, anchor, foundry, surfpool, node, go, lua, clang, solc"
   ],
   "data_policy": {
     "boundaries": "Defensive only: code you own, local or synthetic artifacts, offline telemetry fixtures.",
@@ -77,8 +116,30 @@
     "direct_client": {
       "transport": "streamable-http",
       "url": "https://qaccs-mcp.onrender.com/mcp",
-      "headers": {"Authorization": "Bearer <MCP_AUTH_TOKEN>"},
+      "headers": {
+        "Authorization": "Bearer <MCP_AUTH_TOKEN>"
+      },
       "example": "curl -sS -X POST https://qaccs-mcp.onrender.com/mcp -H 'Authorization: Bearer $MCP_AUTH_TOKEN' -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}'"
     }
+  },
+  "execution": {
+    "image": "multi-stage, non-root uid 10002, checksum-verified toolchain",
+    "pinned": "toolchain/pins.json + docs/TOOLCHAIN.md",
+    "abilities": [
+      "ability.keyring",
+      "ability.rust_compile",
+      "ability.solana_build",
+      "ability.solana_fork_up",
+      "ability.solana_sign_tx",
+      "ability.evm_fork_up",
+      "ability.evm_sign_tx",
+      "ability.middleware_execute",
+      "ability.dry_run_gate"
+    ],
+    "default": "read-only; a broadcast needs broadcast:true and QACCS_ALLOW_BROADCAST"
+  },
+  "corpus": {
+    "path": "corpus/patterns.json",
+    "note": "keccak-derived selector/topic index over admin, config, upgrade, role, mint, keeper and withdraw surfaces; rebuilt by scripts/build_corpus.py and digest-checked in tests"
   }
 }

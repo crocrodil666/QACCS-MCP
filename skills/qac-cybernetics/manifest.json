@@ -1,0 +1,32 @@
+{
+  "name": "qac-cybernetics",
+  "version": "2.0.0",
+  "kind": "doctrine",
+  "category": "offensive",
+  "summary": "The million dollar machine: P0 surface, P1 keys, P2 authority, P3 trace-scored execution, P4 exit. Ten agents, one corpus, labelled claims.",
+  "entrypoints": {
+    "document": "SKILL.md",
+    "python": "app/cybernetics.py",
+    "charter": "app/charter.py"
+  },
+  "phases": ["P0_SURFACE", "P1_KEY", "P2_AUTHORITY", "P3_EXECUTION", "P4_EXIT"],
+  "implements": ["surface_map", "secret_scan", "corpus_fingerprint", "role_graph",
+                 "delegation_check", "target_triage", "fork_up", "compile_artifact",
+                 "simulate_and_score", "score", "epistemic", "broadcast",
+                 "freeze_exposure", "exit_plan", "hypothesis_open", "hypothesis_note"],
+  "labels": ["PROVEN", "PLAUSIBLE", "UNVERIFIED"],
+  "supersedes": "qacc-offensive-cybernetics 1.0.0",
+  "rules": [
+    "Surface before contract. Always.",
+    "A key is worth more than a bug.",
+    "Never report gross as net.",
+    "Never report a read path as a finding.",
+    "Name the block or say you did not check.",
+    "Persist before compaction."
+  ],
+  "reproduce": "python -c \"from app import charter; print(charter.render())\"",
+  "evidence": ["skills/qac-cybernetics/SKILL.md", "corpus/patterns.json",
+               "docs/TOOLCHAIN.md"],
+  "license": "proprietary (OneNess Technologies)",
+  "description": "Operating skill for QACCS agents: where to aim, in what order, how to label what you think you found, and how to leave."
+}

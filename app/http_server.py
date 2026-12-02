@@ -167,8 +167,12 @@ async def mcp_sse(request: Request):
 
 @app.get("/healthz")
 def healthz() -> dict[str, Any]:
-    from . import crypto_cycles, doctrine, fusion_abilities
+    from . import (abilities, charter, crypto_cycles, cybernetics, doctrine,
+                   fusion_abilities, toolchain)
 
+    versions = toolchain.versions()
+    rows = abilities.catalog()
+    blocked = [row["id"] for row in rows if abilities.missing(row["id"])]
     return {"ok": True, "service": SERVER_NAME, "title": SERVER_TITLE,
             "version": SERVER_VERSION, "publisher": PUBLISHER, "tools": len(TOOLS),
             "models": public_model_info(), "mcp": "/mcp",
@@ -181,6 +185,21 @@ def healthz() -> dict[str, Any]:
                          "cycles_verified": doctrine.CYCLES_VERIFIED,
                          "abilities": len(fusion_abilities.ABILITIES),
                          "crypto_cycles": len(crypto_cycles.CYCLES)},
+            "charter": {"version": charter.MACHINE_VERSION,
+                        "phases": [name.split()[0] for name, _, _, _ in charter.KILL_CHAIN],
+                        "check": doctrine.charter_check(),
+                        "corpus": {"patterns": cybernetics.corpus().get("count", 0),
+                                   "sha256": cybernetics.corpus().get("sha256", "")}},
+            "execution": {
+                "abilities": len(rows),
+                "ready": [row["id"] for row in rows if row["id"] not in blocked],
+                "blocked": blocked,
+                "broadcast_allowed": SETTINGS.broadcast_allowed,
+                "toolchain_present": len(versions["present"]),
+                "toolchain_missing": versions["missing"],
+                "versions": {name: row["version"] for name, row in versions["tools"].items()
+                             if row["available"]},
+            },
             "started": _STARTED}
 
 

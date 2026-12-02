@@ -10,3 +10,11 @@ pydantic==2.13.5
 numpy==2.4.6
 scipy==1.17.1
 pytest==8.3.4
+# Execution abilities (1.2.0): Solana signing, EVM signing, keccak and the
+# web3 stack. Pinned here and mirrored in toolchain/pins.json.
+solders==0.29.0
+solana==0.42.0
+web3==8.0.0
+eth-account==0.14.0
+eth-abi==6.0.0
+pycryptodome==3.24.1

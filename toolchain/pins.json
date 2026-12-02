@@ -1,0 +1,82 @@
+{
+  "schema": "qaccs-toolchain/1.0",
+  "note": "Single source of truth for every version baked into the runtime image. No entry says 'latest'. The Dockerfile verifies each sha256 before it installs anything.",
+  "image": {
+    "runtime_base": "python:3.11.9-slim-bookworm",
+    "runtime_base_digest": "sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317",
+    "builder_base": "debian:12-slim",
+    "builder_base_digest": "sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+    "size_budget_gb": 3.5,
+    "user": "qac",
+    "uid": 10002
+  },
+  "rust": {
+    "toolchain": "1.85.0",
+    "profile": "minimal",
+    "components": ["rustc", "cargo"]
+  },
+  "platform_tools": {
+    "version": "v1.42.1",
+    "url": "https://github.com/anza-xyz/platform-tools/releases/download/v1.42.1/platform-tools-linux-x86_64.tar.bz2",
+    "sha256": "ae4e51c3fc2ad6638dfad54f8eed4c6854e36ff81b3ff7015a5eb9ce1a045f06",
+    "cache_path": "/home/qac/.cache/solana/v1.42.1/platform-tools"
+  },
+  "solana": {
+    "release": "v4.4.2",
+    "url": "https://github.com/anza-xyz/agave/releases/download/v4.4.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2",
+    "sha256": "165d29fa81f8a0bce57c647124e38b3e0f1a03fedbb29c2d197df1a780467b1b",
+    "bins": ["solana", "solana-keygen", "solana-test-validator", "cargo-build-sbf",
+             "cargo-test-sbf", "spl-token"]
+  },
+  "anchor": {
+    "version": "1.2.2",
+    "url": "https://github.com/coral-xyz/anchor/releases/download/v1.2.2/anchor-1.2.2-x86_64-unknown-linux-gnu",
+    "sha256": "e2c35a973bcfe476f3a89b120e99820f917229faf33d3e71f6625bd94199e741"
+  },
+  "foundry": {
+    "version": "1.10.1",
+    "url": "https://github.com/foundry-rs/foundry/releases/download/v1.10.1/foundry_v1.10.1_linux_amd64.tar.gz",
+    "sha256": "577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad06bc",
+    "bins": ["forge", "cast", "anvil", "chisel"]
+  },
+  "surfpool": {
+    "version": "1.8.0",
+    "url": "https://github.com/txtx/surfpool/releases/download/v1.8.0/surfpool-linux-x64.tar.gz",
+    "sha256": "2431373caf9445f1e7fabfa4c1ab198381879124843d20678b16df77c2139f46"
+  },
+  "node": {
+    "version": "22.23.5",
+    "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz",
+    "sha256": "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8"
+  },
+  "go": {
+    "version": "1.24.5",
+    "url": "https://go.dev/dl/go1.24.5.linux-amd64.tar.gz",
+    "sha256": "10ad9e86233e74c0f6590fe5426895de6bf388964210eac34a6d83f38918ecdc"
+  },
+  "lua": {
+    "version": "5.4.7",
+    "url": "https://www.lua.org/ftp/lua-5.4.7.tar.gz",
+    "sha256": "9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30"
+  },
+  "solc": {
+    "version": "0.8.30",
+    "url": "https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.30+commit.73712a01",
+    "sha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+    "svm_path": "/home/qac/.svm/0.8.30/solc-0.8.30"
+  },
+  "npm": {
+    "@solana/web3.js": "3.2.1",
+    "@solana/spl-token": "0.4.15",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "python": {
+    "solders": "0.29.0",
+    "solana": "0.42.0",
+    "web3": "8.0.0",
+    "eth-account": "0.14.0",
+    "eth-abi": "6.0.0",
+    "pycryptodome": "3.24.1"
+  }
+}

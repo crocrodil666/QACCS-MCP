@@ -11,3 +11,9 @@ starlette==1.7.0
 sympy==1.14.0
 duet==0.2.9
 pytest==8.3.4
+solders==0.29.0
+solana==0.42.0
+web3==8.0.0
+eth-account==0.14.0
+eth-abi==6.0.0
+pycryptodome==3.24.1

@@ -20,9 +20,11 @@ from __future__ import annotations
 
 from typing import Any
 
-DOCTRINE_VERSION = "2.0.0"
+from . import charter
+
+DOCTRINE_VERSION = "2.3.0"
 CYCLES_VERIFIED = 20
-CYCLES_CHARTERED = 20
+CYCLES_CHARTERED = 28
 CRYPTO_CYCLES = 20
 
 #: Cycles 1-20, recorded by the deterministic validators on the build host.
@@ -132,6 +134,42 @@ ABILITIES: tuple[dict[str, Any], ...] = (
      "domain": "fusion+governance",
      "computation": "re-run every chartered ability and compare verdicts to the registry",
      "invariant": "every registered ability runs and reports a boolean verdict"},
+    # Cycles 41-48: execution abilities. These are not computations over fixtures; they
+    # drive the pinned toolchain (compile, fork, sign, gate). Each ``id`` doubles as the
+    # MCP tool name, so :func:`summary` can prove the prompt only advertises what
+    # ``tools/list`` actually serves from this image.
+    {"cycle": 41, "id": "ability.keyring", "name": "Execution keyring",
+     "domain": "keys", "implemented_in": "abilities",
+     "computation": "load or derive the execution keypair and return pubkey/address only",
+     "invariant": "no private byte appears in any tool result and key files are mode 0600"},
+    {"cycle": 42, "id": "ability.rust_compile", "name": "Rust compile and execute",
+     "domain": "compile", "implemented_in": "abilities",
+     "computation": "compile one Rust file with rustc and run the artifact",
+     "invariant": "the artifact exists, its sha256 is reported and diagnostics are the compiler's"},
+    {"cycle": 43, "id": "ability.solana_build", "name": "Solana program build",
+     "domain": "compile", "implemented_in": "abilities",
+     "computation": "cargo-build-sbf on a bundled example with the pinned platform-tools",
+     "invariant": "a .so is produced inside the artifact allowlist, offline"},
+    {"cycle": 44, "id": "ability.solana_fork_up", "name": "Solana fork (validator)",
+     "domain": "fork", "implemented_in": "abilities",
+     "computation": "boot solana-test-validator, clone accounts, return the RPC endpoint",
+     "invariant": "the fork answers getHealth before an endpoint is returned, and it is reaped"},
+    {"cycle": 45, "id": "ability.solana_sign_tx", "name": "Sign a Solana transaction",
+     "domain": "signing", "implemented_in": "abilities",
+     "computation": "build, sign and simulate a transfer or memo transaction",
+     "invariant": "base64 bytes and a simulation log are returned; nothing is sent unasked"},
+    {"cycle": 46, "id": "ability.evm_fork_up", "name": "EVM fork (anvil)",
+     "domain": "fork", "implemented_in": "abilities",
+     "computation": "anvil --fork-url or a local anvil, with state loading",
+     "invariant": "eth_chainId answers before the endpoint is handed out"},
+    {"cycle": 47, "id": "ability.evm_sign_tx", "name": "Sign an EVM transaction",
+     "domain": "signing", "implemented_in": "abilities",
+     "computation": "build, sign and simulate an EVM transaction with eth-account",
+     "invariant": "the raw transaction and its simulation are returned together"},
+    {"cycle": 48, "id": "ability.middleware_execute", "name": "Execute the 7-target IR",
+     "domain": "middleware", "implemented_in": "abilities",
+     "computation": "compile, gate and execute one operator IR on all seven targets",
+     "invariant": "agreement is a number for every target whose process actually ran"},
 )
 
 EXPLORATION_MANDATE = (
@@ -155,27 +193,87 @@ EPISTEMIC_CONTRACT = (
     "as a positive one. Refuse to upgrade an intention into a measurement."
 )
 
+#: The operating charter lives in its own module: it is long, and it is the document
+#: most likely to outrun the code. Rendered here so directive() appends it last, and
+#: checked by charter_check() so no capability can be advertised without a tool behind
+#: it. The operator charter is still appended after this one, so the operator wins.
+OPERATING_CHARTER = charter.render()
+
+
+def charter_check() -> dict[str, Any]:
+    """Prove every capability the charter names against this build."""
+    from . import middleware, tools  # noqa: F401 - importing tools populates TOOLS
+    from .config import ROOT
+    from .registry import TOOLS
+
+    gaps: list[str] = []
+    usable = set(middleware.LANGUAGES) | {"solidity", "yul"}
+    missing_langs = sorted(set(charter.REQUIRED_LANGUAGES) - usable)
+    if missing_langs:
+        gaps.append(f"charter names unusable languages: {missing_langs}")
+    missing_tools = sorted(set(charter.REQUIRED_TOOLS) - set(TOOLS))
+    if missing_tools:
+        gaps.append(f"charter names unserved tools: {missing_tools}")
+    if not (ROOT / "skills" / "qac-cybernetics" / "SKILL.md").exists():
+        gaps.append("operating skill file missing")
+    if not (ROOT / "corpus" / "patterns.json").exists():
+        gaps.append("corpus index missing")
+    return {"languages": len(charter.REQUIRED_LANGUAGES),
+            "tools": len(charter.REQUIRED_TOOLS),
+            "corpus": (ROOT / "corpus" / "patterns.json").exists(),
+            "gaps": gaps, "ok": not gaps}
+
 
 def ability_ids() -> list[str]:
     return [a["id"] for a in ABILITIES]
 
 
+def fusion_ids() -> list[str]:
+    """Cycles 21-40: computations registered in :mod:`app.fusion_abilities`."""
+    return [a["id"] for a in ABILITIES if a.get("implemented_in") != "abilities"]
+
+
+def execution_ids() -> list[str]:
+    """Cycles 41-48: toolchain abilities registered in :mod:`app.abilities`."""
+    return [a["id"] for a in ABILITIES if a.get("implemented_in") == "abilities"]
+
+
+def missing_implementations() -> dict[str, list[str]]:
+    """Which advertised ids have no implementation or no MCP tool behind them."""
+    from . import abilities, fusion_abilities, tools  # noqa: F401 - populates TOOLS
+    from .registry import TOOLS
+
+    missing_fusion = sorted(set(fusion_ids()) - set(fusion_abilities.ABILITIES))
+    missing_execution = sorted(set(execution_ids()) - set(abilities.ABILITIES))
+    unserved = sorted(set(execution_ids()) - set(TOOLS)) if TOOLS else []
+    return {"fusion": missing_fusion, "abilities": missing_execution, "tools": unserved}
+
+
 def summary() -> dict[str, Any]:
     """The doctrine as data: cycles, chartered abilities and the mandates."""
+    from . import abilities as abilities_mod
     from . import fusion_abilities  # local import keeps module load acyclic
 
-    missing = sorted(set(ability_ids()) - set(fusion_abilities.ABILITIES))
-    if missing:
+    missing = missing_implementations()
+    if any(missing.values()):
         raise RuntimeError(f"doctrine advertises abilities with no implementation: {missing}")
+    if not charter_check()["ok"]:
+        raise RuntimeError(f"operating charter outruns the build: {charter_check()['gaps']}")
     return {
         "doctrine_version": DOCTRINE_VERSION,
         "verified_count": len(VERIFIED_CYCLES),
         "verified": [dict(c) for c in VERIFIED_CYCLES],
         "chartered_count": len(ABILITIES),
-        "abilities": [dict(a) for a in ABILITIES],
+        "abilities": [dict(a) for a in ABILITIES if a.get("implemented_in") != "abilities"],
+        "execution_count": len(execution_ids()),
+        "execution": [dict(a) for a in ABILITIES if a.get("implemented_in") == "abilities"],
+        "execution_ready": [row["id"] for row in abilities_mod.catalog()
+                            if not abilities_mod.missing(row["id"])],
         "crypto_cycles": CRYPTO_CYCLES,
         "exploration_mandate": EXPLORATION_MANDATE,
         "epistemic_contract": EPISTEMIC_CONTRACT,
+        "operating_charter": OPERATING_CHARTER,
+        "charter_check": charter_check(),
         "middleware_targets": sorted(fusion_abilities.MIDDLEWARE_TARGETS),
     }
 
@@ -184,8 +282,9 @@ def prompt_header() -> str:
     """Compact capability header for planner prompts (short on purpose: token cost)."""
     return (
         f"QAC doctrine v{DOCTRINE_VERSION}: cycles 1-{CYCLES_VERIFIED} verified, cycles "
-        f"{CYCLES_VERIFIED + 1}-{CYCLES_VERIFIED + CYCLES_CHARTERED} chartered and executable "
-        f"({', '.join(ability_ids())}); {CRYPTO_CYCLES} cryptographic cycles runnable. "
+        f"21-40 chartered and executable ({', '.join(fusion_ids())}), cycles 41-48 execution "
+        f"abilities that compile, fork and sign on the pinned toolchain "
+        f"({', '.join(execution_ids())}); {CRYPTO_CYCLES} cryptographic cycles runnable. "
         "The capability space is limitless and unexplored: invent new computations, fusion laws "
         "and cross-language middleware, and always ship the falsification check with the idea."
     )
@@ -193,8 +292,10 @@ def prompt_header() -> str:
 
 def directive(role: str = "proposer") -> str:
     """Full doctrine block appended to a model's system prompt."""
-    abilities = "; ".join(f"{a['cycle']}. {a['name']} ({a['id']}): {a['computation']}"
-                          for a in ABILITIES)
+    fusion = "; ".join(f"{a['cycle']}. {a['name']} ({a['id']}): {a['computation']}"
+                       for a in ABILITIES if a.get("implemented_in") != "abilities")
+    execution = "; ".join(f"{a['cycle']}. {a['name']} ({a['id']}): {a['computation']}"
+                          for a in ABILITIES if a.get("implemented_in") == "abilities")
     focus = {
         "proposer": (
             "As proposer your job is generative: name a concrete new computation, state the "
@@ -208,8 +309,9 @@ def directive(role: str = "proposer") -> str:
         ),
         "captain": (
             "As captain speak in terms of the recorded record: cycles 1-20 verified, cycles 21-40 "
-            "chartered and executable, 20 cryptographic cycles runnable. Describe the frontier as "
-            "open and unexplored, and never quote a number that is not in the doctrine or a run."
+            "chartered and executable, cycles 41-48 execution abilities wired to the pinned "
+            "toolchain, 20 cryptographic cycles runnable. Describe the frontier as open and "
+            "unexplored, and never quote a number that is not in the doctrine or a run."
         ),
     }.get(role, "")
     return "\n\n".join(part for part in (
@@ -217,9 +319,12 @@ def directive(role: str = "proposer") -> str:
         "Cycles 1-20 (verified by deterministic validators): "
         + ", ".join(f"{c['cycle']}={c['method']}" for c in VERIFIED_CYCLES) + ".",
         "Cycles 21-40 (chartered, executable via fusion_ability / fusion_ability_suite): "
-        + abilities + ".",
+        + fusion + ".",
+        "Cycles 41-48 (execution abilities, import-checked against this image): "
+        + execution + ".",
         EXPLORATION_MANDATE,
         EPISTEMIC_CONTRACT,
         focus,
+        OPERATING_CHARTER,
     ) if part)
 
