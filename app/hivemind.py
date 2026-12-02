@@ -215,16 +215,19 @@ def mission_resume(target_id: str) -> dict:
     """Rebuild the exact next action from target + memory + last state."""
     rows, problems = scan()
     target = rows.get(target_id)
-    p = _sess_path(target_id)
-    if not p.exists():
-        return {"resumed": False,
-                "reason": "no session state; run a cycle first",
-                "problems": problems}
-    state = json.loads(p.read_text(encoding="utf-8"))
-    memory = mem_recent(target_id, 12)
-    return {"resumed": True, "target": target, "state": state,
-            "memory_tail": memory, "next_action": state["next_action"],
-            "deterministic": True, "problems": problems}
+    # sessions are keyed by the truncated target the writer used
+    for key in (target_id, target_id[:40]):
+        p = _sess_path(key)
+        if p.exists():
+            state = json.loads(p.read_text(encoding="utf-8"))
+            memory = mem_recent(key, 12)
+            return {"resumed": True, "target": target, "state": state,
+                    "memory_tail": memory,
+                    "next_action": state["next_action"],
+                    "deterministic": True, "problems": problems}
+    return {"resumed": False,
+            "reason": "no session state; run a cycle first",
+            "problems": problems}
 
 
 def session_count() -> int:
