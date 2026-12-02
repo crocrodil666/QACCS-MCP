@@ -11,8 +11,10 @@ What was verified against the live host on 2026-12-01:
 |---|---|
 | `GET /healthz` | `ok=true`, `mode=production`, `auth=bearer required`, `anonymous_scope=discovery`, `tools=141`, `version=1.3.2`, `config_problems=[]` |
 | anonymous `POST /mcp` `tools/list` | **200**, **141** tools (discovery only; the Lab probe sends no bearer) |
-| anonymous `POST /mcp` `tools/call` | **401** + `WWW-Authenticate: Bearer` |
+| anonymous `POST /mcp` `getHealth` / `get_server_info` / `ping` | **200** (the Lab's handshake is a read-only `tools/call`) |
+| anonymous `POST /mcp` `ability.evm_sign_tx` / `inspect_local_file` | **401** + `WWW-Authenticate: Bearer` |
 | bearer `POST /mcp` `tools/list` | **200**, **141** tools |
+| QAC Lab `POST /api/plugins/plugin_e1a415ae6d24/verify` | **3/3 PASS** - handshake `tools=141` in 0.2 s, tool count 141 live, one public discovery |
 | `POST /mcp` `tools/call crypto_experiment_suite` | **200**, `ok=true`, **20/20** cycles passed |
 | QAC Lab `POST /api/plugins/plugin_qaccs_cyber/verify` | **ok=true**, **114/114** tools, 3/3 checks PASS, handshake 0.2 s |
 
@@ -33,7 +35,7 @@ if anything is missing.
 |---|---|---|
 | `PRODUCTION_MODE` | `true` | locks the endpoint, sets `auth_enforced` |
 | `MCP_AUTH_TOKEN` | long random string | required in production; rotate per environment |
-| `MCP_ALLOW_ANONYMOUS` | `true` here | while locked it opens **discovery only** (`initialize`, `tools/list`, `ping`, `resources/list`, `prompts/list`) so the QAC Lab probe can read the tool count; `tools/call` still needs the bearer, `anonymous_scope=discovery` |
+| `MCP_ALLOW_ANONYMOUS` | `true` here | while locked it opens **discovery only** - `initialize`, `tools/list`, `ping`, `resources/list`, `prompts/list`, `GET /mcp` and the read-only tools the marketplace handshake calls (`getHealth`, `get_server_info`, `ping`) - so the QAC Lab probe reads the tool count; anything that executes still needs the bearer, and `/healthz` reports `anonymous_scope=discovery` |
 | `VENICE_API_KEY` | *(secret)* | the only credential; never committed |
 | `VENICE_BASE_URL` | `https://api.venice.ai/api/v1` | provider endpoint |
 | `VENICE_MODEL_1` / `VENICE_MODEL_2` | `glm-5-3-flash-uncensored` / `deepseek-v4-1-flash-1017-uncensored` | proposer / critic, verbatim IDs |

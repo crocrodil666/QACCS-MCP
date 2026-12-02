@@ -29,7 +29,7 @@ Cirq 1.7.0, Node 24.19.0, Docker 29.8.0) and is reproducible with the command sh
 | Chartered fusion abilities 21–40 | **20/20** pass their own invariants | `python scripts/doctrine_cycles.py` |
 | Cryptographic cycles 1–20 | **20/20** pass their stated hypothesis | `python scripts/doctrine_cycles.py` |
 | Cross-language middleware | 7 targets generated and statically validated; **python and javascript executed and agree** | `pytest -k middleware` |
-| Production mode (live HTTP) | `mode=production`, anonymous `tools/list` → **200 with 141 tools** (discovery only), anonymous `tools/call` → **401**, bearer → **200**, `config_problems` empty | `evidence/production_mode.json`, `evidence/lab_plugin.json` |
+| Production mode (live HTTP) | `mode=production`, anonymous `tools/list` → **200 with 141 tools** (discovery only), anonymous `ability.evm_sign_tx` → **401**, bearer → **200**, `config_problems` empty | `evidence/production_mode.json`, `evidence/lab_plugin.json` |
 | Live HTTP protocol | initialize, tools/list, 4 × tools/call, invalid-request rejection, SSE — **0 failures** | `python scripts/live_http_check.py` |
 | Docker image | 1.1.0 rebuilt: **219 MB**, 141 tools at `/healthz`, production mode healthy | `docker build -t qaccs-mcp:1.1.0 .` |
 | QAC Lab plugin | published as `plugin_qaccs_cyber`; the Lab's own verifier returns **3/3 PASS** at 114 tools on the 1.1.0 build | `evidence/lab_plugin.json` |
@@ -395,10 +395,14 @@ versions a run used, so any result can be tied to the exact code that produced i
 * `PRODUCTION_MODE=true` locks the endpoint: the server refuses to serve without
   `MCP_AUTH_TOKEN` and reports `config_problems` on `/healthz` (missing token, models
   offline). An explicit `MCP_ALLOW_ANONYMOUS=true` then opens **discovery only** —
-  `initialize`, `tools/list`, `ping`, `resources/list`, `prompts/list` — so the QAC Lab
-  probe can read the tool count; every `tools/call` still needs the bearer and is
-  refused with `401` + `WWW-Authenticate: Bearer`. `/healthz` states the posture as
-  `anonymous_scope`: `none`, `discovery` or `full`.
+  `initialize`, `tools/list`, `ping`, `resources/list`, `prompts/list`, `GET /mcp` and
+  the three read-only tools a marketplace handshake calls (`getHealth`,
+  `get_server_info`, `ping`) — so the QAC Lab probe reads the tool count. Anything that
+  executes (`ability.evm_sign_tx`, `inspect_local_file`, …) still needs the bearer and
+  is refused with `401` + `WWW-Authenticate: Bearer`. `/healthz` states the posture as
+  `anonymous_scope` (`none`, `discovery`, `full`), and any refused payload is appended
+  (bounded to 64 KB) to `$DATA_DIR/rejects.log` so a marketplace 401 is diagnosable
+  instead of silent.
 * Cross-language workers run with a **scrubbed environment** (no API keys), a wall-clock
   timeout, and a recorded execution boundary. The middleware subprocesses do the same.
 * `inspect_local_file` only reads inside the workspace, the data dir or the temp dir and
@@ -422,7 +426,7 @@ versions a run used, so any result can be tied to the exact code that produced i
 | Gap | Status |
 |---|---|
 | **Render deployment** | **Done.** `Dockerfile` + `render.yaml` are deployed as service `srv-dc7kc515efls739u70rg` (docker, starter, oregon, 1 GB disk at `/var/data`, `autoDeploy=commit`) at **https://qaccs-mcp.onrender.com**. Verified live at 1.3.2: `/healthz` → `mode=production`, `tools=141`, `anonymous_scope=discovery`, `config_problems=[]`; anonymous `tools/list` → 200 with 141 tools, anonymous `tools/call` → 401; bearer `tools/list` → 200 with 141 tools. See `docs/DEPLOY-RENDER.md`. |
-| **Production mode** | **Activated on a live public host**: `PRODUCTION_MODE=true` + `MCP_AUTH_TOKEN`. 1.3.2 keeps execution locked (anonymous `tools/call` → 401) but answers the marketplace's anonymous `tools/list` so the QAC Lab probe reports 141 tools instead of 0. |
+| **Production mode** | **Activated on a live public host**: `PRODUCTION_MODE=true` + `MCP_AUTH_TOKEN`. 1.3.2 keeps execution locked (anonymous `ability.evm_sign_tx` → 401) but answers the marketplace's anonymous discovery calls (`tools/list` plus the read-only `getHealth`/`get_server_info`/`ping` handshake), so the QAC Lab verifier reports **3/3 PASS, 141 live tools**. |
 | **Kali Linux workstation** | `kali/setup-kali.sh` provided (150+ packages); **unverified** — no hypervisor on the build host. |
 | **Rust worker** | Toolchain present (cargo 1.99.1) but the **MSVC linker is missing**, so the worker compiles and fails at link. Reported as a build failure with the linker error, never simulated. Python ↔ JavaScript parity is verified. |
 | **Middleware targets** | TypeScript, Go, Rust, Lua and C are **generated and statically validated only**; no runtime for them exists here, and `agreement` is `null` rather than `true`. |

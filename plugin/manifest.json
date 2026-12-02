@@ -9,13 +9,13 @@
   "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
   "health_endpoint": "https://qaccs-mcp.onrender.com/healthz",
   "deployed_on": "Render web service srv-dc7kc515efls739u70rg, oregon, starter plan, docker runtime, 1 GB disk mounted at /var/data",
-  "hosting_note": "Durable public host on Render in PRODUCTION_MODE: anonymous tools/list -> 200 with 141 tools (discovery only), anonymous tools/call -> 401, bearer -> 200, /healthz reports config_problems=[] and anonymous_scope=discovery. The earlier Cloudflare quick-tunnel hostname was ephemeral and is retired.",
+  "hosting_note": "Durable public host on Render in PRODUCTION_MODE: anonymous tools/list -> 200 with 141 tools (discovery only), anonymous getHealth/get_server_info/ping -> 200, anonymous ability.evm_sign_tx / inspect_local_file -> 401, bearer -> 200, /healthz reports config_problems=[] and anonymous_scope=discovery. The QAC Lab verifier returns 3/3 PASS. The earlier Cloudflare quick-tunnel hostname was ephemeral and is retired.",
   "transport": "streamable-http",
   "protocol": "2025-06-18",
   "auth": {
     "type": "bearer-required",
     "header": "Authorization: Bearer <MCP_AUTH_TOKEN>",
-    "note": "PRODUCTION_MODE=true: every /mcp call that executes needs the bearer. Because the QAC Lab probe sends no auth header, an explicit MCP_ALLOW_ANONYMOUS=true opens *discovery* only - initialize, tools/list, ping, resources/list, prompts/list - so the Lab reads the real tool count (141). tools/call stays locked: anonymous execution is refused with 401 + WWW-Authenticate: Bearer, and /healthz reports anonymous_scope=discovery."
+    "note": "PRODUCTION_MODE=true: every /mcp call that executes needs the bearer. Because the QAC Lab probe sends no auth header, an explicit MCP_ALLOW_ANONYMOUS=true opens *discovery* only - initialize, tools/list, ping, resources/list, prompts/list, GET /mcp (SSE heartbeat) and the three read-only tools the Lab's handshake calls (getHealth, get_server_info, ping). Everything else, including ability.evm_sign_tx and inspect_local_file, is refused with 401 + WWW-Authenticate: Bearer; /healthz reports anonymous_scope=discovery and any refused payload is logged to /var/data/rejects.log (bounded)."
   },
   "models": {
     "provider": "Venice.ai",
@@ -111,7 +111,7 @@
     "network": "Only the configured Venice endpoint is contacted."
   },
   "install": {
-    "marketplace": "Published at https://qaclab.fun as plugin_3dca557ab203 (public=true, one public discovery disc_fa43274be1de4110). The Lab's verifier reported 'tools/list returned no tools: unauthorized' because the published plugin is bearer-gated and the Lab's create_plugin drops token_env. 1.3.2 fixes that server-side: with MCP_ALLOW_ANONYMOUS=true the locked endpoint answers the probe's tools/list anonymously (discovery only) and lists 141 tools, while tools/call still requires the bearer.",
+    "marketplace": "Published at https://www.qaclab.fun as plugin_e1a415ae6d24 (public=true, one public discovery disc_702ec985b0f7852c). The Lab's own verifier returns 3/3 PASS: 'MCP handshake - tools=141 in 0.2s', 'Tool count - 141 live / any declared', 'One public discovery'. Getting there exposed two things about the probe: it sends no bearer, and its handshake is a read-only tools/call (getHealth, get_server_info, ping) rather than tools/list alone. 1.3.2 therefore opens discovery only - those three read-only tools plus initialize/tools/list/ping/resources/prompts - and keeps every executing tools/call on the bearer. /var/data/rejects.log records any refused payload (bounded to 64 KB) so a 401 from a marketplace is diagnosable instead of silent.",
     "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public, tools}; scripts/publish_to_qaclab.py does this end to end (idempotent, attaches the discovery, runs the Lab verifier, --verify-only re-runs it). The Lab never sends the bearer, so the endpoint must answer discovery anonymously: MCP_ALLOW_ANONYMOUS=true (set on this Render service) is the switch. The alternative - seeding the plugin spec with token_env: \"QACCS_TOKEN\" plus QACCS_TOKEN in the Lab environment - needs the Lab's bootstrap file, because create_plugin does not accept token_env.",
     "direct_client": {
       "transport": "streamable-http",
