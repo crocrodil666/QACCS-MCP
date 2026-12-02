@@ -304,7 +304,13 @@ def delegation_check(eoa: str, chain: str = "evm", endpoint: str = "") -> dict[s
 _SECRET_PATTERNS = (
     ("evm_private_key", re.compile(r"\b(?:0x)?([0-9a-fA-F]{64})\b"), "critical"),
     ("pem_private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "critical"),
-    ("solana_secret_key", re.compile(r"\b[1-9A-HJ-NP-Za-km-z]{87,88}\b"), "high"),
+    # A base58 secret is 87-88 chars for typical keys but shorter when leading key
+    # bytes are small, so the window is wide and fenced by alphabet lookarounds
+    # instead of a brittle exact-length assumption.
+    ("solana_secret_key",
+     re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{40,100}"
+                r"(?![1-9A-HJ-NP-Za-km-z])"),
+     "high"),
     ("openai_style_key", re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}"), "high"),
     ("render_key", re.compile(r"\brnd_[A-Za-z0-9]{16,}"), "high"),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"), "medium"),

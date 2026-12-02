@@ -188,9 +188,12 @@ class ToolchainMissing(RuntimeError):
 
 
 def _parse_version(name: str, raw: str) -> str:
+    # solc prints a banner line first ("solc, the solidity compiler...") and the
+    # version only on the SECOND line ("Version: 0.8.30+commit..."), so search the
+    # whole captured output, then cut to plain semver.
     if name == "solc":
-        match = re.search(r"Version:\s*(\S+)", raw)
-        return match.group(1) if match else raw
+        match = re.search(r"Version:\s*([\d]+\.[\d]+\.[\d]+)", raw)
+        return match.group(1) if match else raw.strip().splitlines()[-1][:40]
     match = re.search(r"(\d+\.\d+(?:\.\d+)?(?:[-+][\w.]+)?)", raw)
     return match.group(1) if match else raw
 
@@ -206,7 +209,8 @@ def probe(name: str, refresh: bool = False) -> dict[str, Any]:
     if path:
         result = run([path, *args], timeout=20)
         raw = " ".join(part for part in (result["stdout"], result["stderr"]) if part).strip()
-        row["raw"] = raw.splitlines()[0][:160] if raw else ""
+        # Keep the whole (bounded) output: solc hides its version on line 2.
+        row["raw"] = " | ".join(line.strip() for line in raw.splitlines() if line.strip())[:200]
         row["version"] = _parse_version(name, row["raw"])
     _VERSION_CACHE[name] = row
     return dict(row)

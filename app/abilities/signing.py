@@ -23,6 +23,19 @@ from . import ability, forks, keyring, rpc
 
 MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
 
+#: Signatures this process has already submitted. Submission is checked against the
+#: chain too; this is the cheap first line against a double send in one process.
+_SENT: set[str] = set()
+
+
+def _already_sent(signature: str) -> bool:
+    return signature in _SENT
+
+
+def _mark_sent(signature: str) -> None:
+    if signature:
+        _SENT.add(signature)
+
 
 def _gate(broadcast: bool, endpoint: str) -> tuple[bool, str]:
     """Both switches must be on: the call argument and the operator env switch."""
@@ -115,8 +128,17 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
     result["broadcast_gate"] = {"requested": bool(broadcast), "allowed": allowed,
                                "reason": reason}
     if broadcast and allowed:
-        result["broadcast"] = _send_solana(target, payload, str(signer.pubkey()), before,
-                                           timeout)
+        # Never send on a dirty simulation: a failed probe or an on-chain err is
+        # enough to stop, because the only thing worse than not sending is sending
+        # something the node already told us would fail.
+        simulation_clean = bool(simulation["ok"]) and sim_value.get("err") is None
+        if not simulation_clean:
+            result["broadcast"] = {"sent": False, "already_seen": False,
+                                   "reason": (f"refused to send: simulation not clean "
+                                              f"(ok={simulation['ok']}, err={sim_value.get('err')})")}
+        else:
+            result["broadcast"] = _send_solana(target, payload, str(signer.pubkey()), before,
+                                               timeout, signature_hint=signature)
     result["checks"] = {
         "signed": bool(signature),
         "simulated": bool(simulation["ok"]),
@@ -128,7 +150,18 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
 
 
 def _send_solana(target: str, payload: str, pubkey: str, before: int | None,
-                 timeout: int) -> dict[str, Any]:
+                 timeout: int, signature_hint: str = "") -> dict[str, Any]:
+    # Unseen check: if the RPC already knows this signature, never send it again.
+    if signature_hint:
+        prior = rpc.probe(target, "getSignatureStatuses",
+                          [[signature_hint], {"searchTransactionHistory": True}], timeout=15)
+        value = ((prior.get("result") or {}).get("value") or [None])[0] if prior["ok"] else None
+        if value and value.get("confirmationStatus"):
+            return {"sent": False, "already_seen": True,
+                    "reason": f"signature {signature_hint[:16]}... is already on chain"}
+    if signature_hint and _already_sent(signature_hint):
+        return {"sent": False, "already_seen": True,
+                "reason": "this process already submitted that signature"}
     sent = rpc.probe(target, "sendTransaction",
                      [payload, {"encoding": "base64", "preflightCommitment": "confirmed"}],
                      timeout=30)
@@ -136,6 +169,7 @@ def _send_solana(target: str, payload: str, pubkey: str, before: int | None,
     if not sent["ok"]:
         return row
     signature = sent["result"]
+    _mark_sent(signature)
     row["tx_signature"] = signature
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -225,7 +259,15 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
     result["broadcast_gate"] = {"requested": bool(broadcast), "allowed": allowed,
                                 "reason": reason}
     if broadcast and allowed:
-        result["broadcast"] = _send_evm(target, raw_hex, signer.address, before, timeout)
+        simulation_clean = bool(simulated["ok"]) and not (
+            isinstance(simulated.get("result"), str) and simulated["result"] == "")
+        if not simulation_clean:
+            result["broadcast"] = {"sent": False, "already_seen": False,
+                                   "reason": (f"refused to send: eth_call simulation not clean "
+                                              f"(ok={simulated['ok']})")}
+        else:
+            result["broadcast"] = _send_evm(target, raw_hex, signer.address, before, timeout,
+                                            tx_hash="0x" + bytes(signed.hash).hex())
     result["checks"] = {
         "signed": bool(raw_hex),
         "simulated": bool(simulated["ok"]),
@@ -237,12 +279,22 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
 
 
 def _send_evm(target: str, raw_hex: str, address: str, before: int | None,
-              timeout: int) -> dict[str, Any]:
+              timeout: int, tx_hash: str = "") -> dict[str, Any]:
+    # Unseen check: a receipt for this hash means someone already landed it.
+    if tx_hash:
+        prior = rpc.probe(target, "eth_getTransactionReceipt", [tx_hash], timeout=15)
+        if prior["ok"] and prior.get("result"):
+            return {"sent": False, "already_seen": True,
+                    "reason": f"tx {tx_hash[:18]}... already has a receipt"}
+    if tx_hash and _already_sent(tx_hash):
+        return {"sent": False, "already_seen": True,
+                "reason": "this process already submitted that transaction"}
     sent = rpc.probe(target, "eth_sendRawTransaction", [raw_hex], timeout=30)
     row: dict[str, Any] = {"sent": sent["ok"], "error": sent["error"]}
     if not sent["ok"]:
         return row
     tx_hash = sent["result"]
+    _mark_sent(tx_hash)
     row["tx_signature"] = tx_hash
     receipt: dict[str, Any] | None = None
     deadline = time.time() + timeout

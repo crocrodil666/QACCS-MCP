@@ -24,6 +24,12 @@ from . import ability
 
 SOLANA_KEYPAIR_ENV = "SOLANA_KEYPAIR_PATH"
 EVM_PRIVATE_KEY_ENV = "EVM_PRIVATE_KEY_PATH"
+#: Inline variants: key material may arrive through the environment instead of a
+#: file, which is how a deployed instance receives it without a writable secret file.
+SOLANA_KEYPAIR_JSON_ENV = "SOLANA_KEYPAIR_JSON"
+EVM_PRIVATE_KEY_JSON_ENV = "EVM_PRIVATE_KEY_JSON"
+
+_B58_ALPHABET = set("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")
 
 _KEY_SALT = "qaccs-ability-keyring/1"
 
@@ -82,17 +88,32 @@ def _solana_from_text(text: str, source: str) -> dict[str, Any]:
         raise KeyMaterialError(
             "python package 'solders' is required to read Solana keypairs "
             "(pinned in requirements.lock)") from exc
-    try:
-        raw = json.loads(text)
-    except ValueError as exc:
-        raise KeyMaterialError("Solana keypair files are JSON arrays of 32 or 64 bytes") from exc
-    if not isinstance(raw, list) or len(raw) not in (32, 64):
-        raise KeyMaterialError("Solana keypair JSON must hold 32 or 64 byte values")
-    material = bytes(int(v) & 0xFF for v in raw)
-    keypair = (Keypair.from_seed(material) if len(material) == 32
-               else Keypair.from_bytes(material))
+    cleaned = text.strip()
+    raw: bytes
+    if cleaned.startswith("["):
+        try:
+            parsed = json.loads(cleaned)
+        except ValueError as exc:
+            raise KeyMaterialError("Solana keypair files are JSON arrays of 32 or 64 bytes") from exc
+        if not isinstance(parsed, list) or len(parsed) not in (32, 64):
+            raise KeyMaterialError("Solana keypair JSON must hold 32 or 64 byte values")
+        raw = bytes(int(v) & 0xFF for v in parsed)
+        encoding = "json-array"
+    else:
+        # A bare base58 secret (64-byte form, 87-88 chars) is the common wallet
+        # export shape; accept it alongside the JSON array.
+        if not 80 <= len(cleaned) <= 100 or not all(c in _B58_ALPHABET for c in cleaned):
+            raise KeyMaterialError(
+                "Solana key material must be a JSON byte array or a base58 secret string")
+        try:
+            keypair = Keypair.from_base58_string(cleaned)
+        except Exception as exc:  # noqa: BLE001 - a bad import is a named failure
+            raise KeyMaterialError(f"not a valid base58 secret key: {exc}") from exc
+        return {"pubkey": str(keypair.pubkey()), "source": f"{source} (base58)",
+                "algorithm": "ed25519", "keypair": keypair, "encoding": "base58"}
+    keypair = Keypair.from_seed(raw) if len(raw) == 32 else Keypair.from_bytes(raw)
     return {"pubkey": str(keypair.pubkey()), "source": source,
-            "algorithm": "ed25519", "keypair": keypair}
+            "algorithm": "ed25519", "keypair": keypair, "encoding": encoding}
 
 
 def _evm_from_text(text: str, source: str) -> dict[str, Any]:
@@ -115,12 +136,16 @@ def _evm_from_text(text: str, source: str) -> dict[str, Any]:
 
 
 def load_solana(seed: str = "") -> dict[str, Any]:
-    """Load the Solana keypair from env, or derive one from a seed string."""
+    """Load the Solana keypair: env file, inline env JSON/base58, then derived seed."""
     configured = os.environ.get(SOLANA_KEYPAIR_ENV, "").strip()
     if configured:
         info = _secure_file(Path(configured))
         loaded = _solana_from_text(info.pop("text"), f"env:{SOLANA_KEYPAIR_ENV}")
         return {**loaded, "file": info}
+    inline = os.environ.get(SOLANA_KEYPAIR_JSON_ENV, "").strip()
+    if inline:
+        toolchain.register_secret(inline)
+        return _solana_from_text(inline, f"env:{SOLANA_KEYPAIR_JSON_ENV}")
     if not seed:
         raise KeyMaterialError(
             f"{SOLANA_KEYPAIR_ENV} is not set; pass seed='...' to derive a deterministic "
@@ -135,12 +160,16 @@ def load_solana(seed: str = "") -> dict[str, Any]:
 
 
 def load_evm(seed: str = "") -> dict[str, Any]:
-    """Load the EVM key from env, or derive one from a seed string."""
+    """Load the EVM key: env file, inline env hex, then derived seed."""
     configured = os.environ.get(EVM_PRIVATE_KEY_ENV, "").strip()
     if configured:
         info = _secure_file(Path(configured))
         loaded = _evm_from_text(info.pop("text"), f"env:{EVM_PRIVATE_KEY_ENV}")
         return {**loaded, "file": info}
+    inline = os.environ.get(EVM_PRIVATE_KEY_JSON_ENV, "").strip()
+    if inline:
+        toolchain.register_secret(inline)
+        return _evm_from_text(inline, f"env:{EVM_PRIVATE_KEY_JSON_ENV}")
     if not seed:
         raise KeyMaterialError(
             f"{EVM_PRIVATE_KEY_ENV} is not set; pass seed='...' to derive a demo key")

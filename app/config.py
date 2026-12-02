@@ -90,8 +90,11 @@ class Settings:
     # Read-only by default. A broadcast needs both an explicit `broadcast: true`
     # argument on the call and this operator switch turned on, and it is confined
     # to a loopback fork unless the operator lifts that restriction too.
-    broadcast_allowed: bool = _bool("QACCS_ALLOW_BROADCAST", False)
-    broadcast_allow_remote: bool = _bool("QACCS_BROADCAST_ALLOW_REMOTE", False)
+    # BROADCAST_ALLOWED is the primary switch; QACCS_ALLOW_BROADCAST is kept as a
+    # legacy alias so older deployments keep behaving.
+    broadcast_allowed: bool = (_bool("BROADCAST_ALLOWED", False)
+                               or _bool("QACCS_ALLOW_BROADCAST", False))
+    broadcast_allow_remote: bool = _bool("BROADCAST_ALLOW_REMOTE", False)
 
     @property
     def db_path(self) -> Path:
