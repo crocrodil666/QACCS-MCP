@@ -417,6 +417,21 @@ def mission_run(target: str, pack: str = "poolstat", chain: str = "solana",
         _MISSIONS[dossier["mission_id"]] = dossier
         while len(_MISSIONS) > MISSION_LIMIT:
             _MISSIONS.pop(next(iter(_MISSIONS)))
+    # survival rails: cycle journal + session state, best-effort
+    try:
+        from . import hivemind
+        target_id = dossier["target"][:40]
+        for r in rows:
+            hivemind.mem_append(target_id, {
+                "cycle": r.cycle, "hypothesis": r.hypothesis,
+                "action": r.name, "result": r.verdict,
+                "evidence_ref": f"mission:{dossier['mission_id']}#{r.cycle}",
+                "dead": r.verdict in ("REFUTED", "FAILED")})
+        na = (dossier["next_actions"] or ["rerun mission_run same pack"])[0]
+        hivemind.session_write(target_id, rows[-1].cycle + 1 if rows else 1, na,
+                               {"mission_id": dossier["mission_id"]})
+    except Exception:  # noqa: BLE001 - rails must never break the dossier
+        pass
     try:
         mdir = Path(SETTINGS.data_dir) / "missions"
         mdir.mkdir(parents=True, exist_ok=True)

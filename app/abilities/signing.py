@@ -184,40 +184,49 @@ def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
     """
     try:
         from solders.transaction import Transaction  # type: ignore
-        from solders.versioned_message import VersionedMessage  # type: ignore
-    except ImportError as exc:  # pragma: no cover
-        raise toolchain.ToolchainMissing(
-            "python package solders is required for Solana simulation") from exc
-    import binascii
-    target = _resolve("solana", endpoint)
-    raw = base64.b64decode(message_b64)
-    try:
-        versioned = VersionedMessage.deserialize(raw)
-    except Exception as exc:
-        raise ValueError(f"cannot deserialize message: {exc}") from exc
-    key = keyring.load_solana(seed)
-    signer = key["keypair"]
-    tx = Transaction([signer.pubkey()], versioned)
-    # sign without touching the embedded blockhash contents; replaced at sim
-    tx.partial_sign([signer], versioned.recent_blockhash())
-    payload = base64.b64encode(bytes(tx)).decode("ascii")
-    sim = rpc.probe(target, "simulateTransaction",
-                    [payload, {"encoding": "base64", "sigVerify": False,
-                               "replaceRecentBlockhash": True,
-                               "commitment": "processed"}], timeout=timeout)
-    value = ((sim.get("result") or {}).get("value") or {}) if sim["ok"] else {}
+        vm_cls = None
+        try:
+            from solders.versioned_message import VersionedMessage as vm_cls  # type: ignore
+        except Exception:  # noqa: BLE001 - older solders layouts
+            vm_cls = None
+        if vm_cls is not None:
+            versioned = vm_cls.deserialize(raw)
+            key = keyring.load_solana(seed)
+            signer = key["keypair"]
+            tx = Transaction([signer.pubkey()], versioned)
+            tx.partial_sign([signer], versioned.recent_blockhash())
+            payload = base64.b64encode(bytes(tx)).decode("ascii")
+        else:
+            # solders absent: hand the message to the RPC as-is; with
+            # sigVerify=false and replaceRecentBlockhash=true an unsigned
+            # wire message simulates faithfully for read-only evaluation.
+            payload = base64.b64encode(raw).decode("ascii")
+        sim = rpc.probe(target, "simulateTransaction",
+                        [payload, {"encoding": "base64", "sigVerify": False,
+                                   "replaceRecentBlockhash": True,
+                                   "commitment": "processed"}], timeout=timeout)
+        value = ((sim.get("result") or {}).get("value") or {}) if sim["ok"] else {}
+        return _sim_response(target, value, bool(sim["ok"]))
+    except toolchain.ToolchainMissing:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        return {"chain": "solana", "tool": "ability.solana_sim_tx",
+                "endpoint": target, "simulated": False, "clean": False,
+                "err": f"{type(exc).__name__}: {exc}", "logs": [],
+                "passed": False}
+
+
+def _sim_response(target: str, value: dict, ok: bool) -> dict:
     logs = value.get("logs") or []
     err = value.get("err")
-    clean = bool(sim["ok"]) and err is None
-    return {
-        "chain": "solana", "tool": "ability.solana_sim_tx", "endpoint": target,
-        "simulated": True, "clean": clean, "err": err,
-        "units_consumed": value.get("unitsConsumed"),
-        "logs": logs, "return_data": value.get("returnData"),
-        "accounts_b64": value.get("accounts"),
-        "passenger_note": "read-only simulation; no submission path exists here",
-        "passed": clean,
-    }
+    clean = bool(ok) and err is None
+    return {"chain": "solana", "tool": "ability.solana_sim_tx",
+            "endpoint": target, "simulated": True, "clean": clean,
+            "err": err, "units_consumed": value.get("unitsConsumed"),
+            "logs": logs, "return_data": value.get("returnData"),
+            "accounts_b64": value.get("accounts"),
+            "passenger_note": "read-only simulation; no submission path exists here",
+            "passed": clean}
 
 
 def _send_solana(target: str, payload: str, pubkey: str, before: int | None,
