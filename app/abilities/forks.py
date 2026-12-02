@@ -240,13 +240,17 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
         raise ValueError("cloning needs rpc_url, or account_pubkey + account_file for an "
                          "offline account snapshot")
     endpoint = _endpoint(chosen)
+    extra = [a for a in (os.environ.get("SOLANA_VALIDATOR_EXTRA_ARGS", "").split()
+                         if os.environ.get("SOLANA_VALIDATOR_EXTRA_ARGS") else [])
+             if a]
+    argv = argv + extra
     row = _spawn("solana", argv, endpoint, chosen,
                  {"mode": mode, "targets": targets, "ledger": str(ledger)})
     ready = _wait_for(endpoint, "getHealth", [], row, timeout, "solana-test-validator")
     if not ready["ready"]:
         return {"ready": False, "chain": "solana", "mode": mode, "endpoint": endpoint,
-                "error": ready["error"], "log_tail": ready.get("log_tail", ""),
-                "passed": False}
+                "error": ready["error"], "log_tail": _tail(row["_log"], 3000),
+                "argv": argv, "passed": False}
     genesis = rpc.probe(endpoint, "getGenesisHash", [])
     return {"ready": True, "chain": "solana", "mode": mode, "endpoint": endpoint,
             "fork_id": row["fork_id"], "pid": row["pid"], "health": ready["probe"],
