@@ -39,6 +39,9 @@ def _summary(aid: str, data: dict[str, Any]) -> str:
             return f"{aid}: fork did not come up - {data.get('error', 'unknown error')}"
         return (f"{data['chain']} fork ready in {data.get('mode')} mode at "
                 f"{data['endpoint']} (fork_id={data.get('fork_id')})")
+    if aid == "ability.solana_sim_tx":
+        return (f"solana sim: clean={data.get('clean')} err={data.get('err')} "
+                f"units={data.get('units_consumed')} logs={len(data.get('logs') or [])}")
     if aid == "ability.solana_sign_tx":
         gate = data.get("broadcast_gate", {})
         return (f"signed solana {data.get('kind')} tx {str(data.get('signature'))[:16]}... "
@@ -120,6 +123,15 @@ def ability_solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "tran
                            broadcast: bool = False, timeout: int = 60) -> dict[str, Any]:
     return _call("ability.solana_sign_tx", to=to, lamports=lamports, kind=kind, memo=memo,
                  endpoint=endpoint, seed=seed, broadcast=broadcast, timeout=timeout)
+
+
+@tool("ability.solana_sim_tx",
+      "Simulate a raw base64 Solana message against a fork; strictly read-only.",
+      tags=("ability", "execution", "solana", "sim"))
+def ability_solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
+                          broadcast: bool = False, timeout: int = 60) -> dict[str, Any]:
+    return _call("ability.solana_sim_tx", message_b64=message_b64, endpoint=endpoint,
+                 seed=seed, broadcast=broadcast, timeout=timeout)
 
 
 @tool("ability.evm_fork_up", "Boot an anvil fork (fork-url or local) and return its endpoint.",

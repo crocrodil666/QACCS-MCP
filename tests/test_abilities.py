@@ -33,7 +33,7 @@ def _call(name: str, **args: object) -> dict:
 
 def test_every_ability_has_a_tool_and_a_summary() -> None:
     assert set(abilities.ABILITIES) <= set(ABILITY_TOOLS)
-    assert len(ABILITY_TOOLS) == 11
+    assert len(ABILITY_TOOLS) == 12
 
 
 @pytest.mark.parametrize("name", ABILITY_TOOLS)
