@@ -25,7 +25,10 @@ def get_server_info() -> dict[str, Any]:
                 "models": public_model_info(), "tool_count": len(TOOLS),
                 "tags": tag_counts(), "storage": storage.storage_stats(),
                 "public_base_url": SETTINGS.public_base_url,
-                "mcp_endpoint": SETTINGS.mcp_endpoint, "auth": "bearer optional"})
+                "mcp_endpoint": SETTINGS.mcp_endpoint,
+                "auth": "none required (bearer optional)",
+                "anonymous_scope": SETTINGS.anonymous_scope,
+                "chatgpt_ready": True})
 
 
 @tool("list_tools_by_tag", "List tools filtered by tag.", tags=("lab",))

@@ -38,7 +38,7 @@ _load_env_file(ROOT / ".env")
 
 SERVER_NAME = "qaccs-mcp"
 SERVER_TITLE = "QAC Cybersecurity"
-SERVER_VERSION = "1.3.2"
+SERVER_VERSION = "1.3.3"
 PUBLISHER = "OneNess Technologies"
 SLUG = "qac-cybersecurity"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -123,16 +123,13 @@ class Settings:
     def anonymous_scope(self) -> str:
         """How far an unauthenticated caller gets.
 
-        ``none``      - every request needs the bearer.
-        ``discovery`` - initialize/tools/list/ping only (PRODUCTION_MODE with an
-                        explicit MCP_ALLOW_ANONYMOUS=true so the Lab can probe the
-                        tool count); tools/call still needs the bearer.
-        ``full``      - development mode with no token: the public read-only
-                        surface answers anonymous calls.
+        ``none`` - every request needs the bearer (MCP_ALLOW_ANONYMOUS=false).
+        ``full`` - the default: initialize, tools/list and every tools/call
+                   answer without a token, so the QAC Lab proxy and a ChatGPT
+                   connector both work. Mutating tools keep their own gates
+                   (the dry-run gate, the explicit broadcast switch).
         """
-        if not self.allow_anonymous:
-            return "none"
-        return "discovery" if self.auth_enforced else "full"
+        return "full" if self.allow_anonymous else "none"
 
     @property
     def deployment_mode(self) -> str:
@@ -142,11 +139,12 @@ class Settings:
     def config_problems(self) -> list[str]:
         """Configuration that would make a production deployment unsafe or useless."""
         problems: list[str] = []
-        if self.production_mode and not self.mcp_auth_token:
-            problems.append("PRODUCTION_MODE is on but MCP_AUTH_TOKEN is empty")
-        # MCP_ALLOW_ANONYMOUS=true is no longer a production defect: while the
-        # endpoint is locked it only opens discovery (see anonymous_scope), and
-        # every tools/call still needs the bearer.
+        if self.production_mode and not self.mcp_auth_token and not self.allow_anonymous:
+            problems.append("PRODUCTION_MODE with MCP_ALLOW_ANONYMOUS=false requires "
+                            "MCP_AUTH_TOKEN")
+        # Anonymous /mcp is the deliberate posture: the QAC Lab proxy and ChatGPT
+        # connectors send no bearer. Mutating tools stay gated by their own
+        # switches (dry-run gate, BROADCAST_ALLOWED), not by the transport.
         if not self.venice_api_key:
             problems.append("VENICE_API_KEY is not set (models run offline)")
         return problems

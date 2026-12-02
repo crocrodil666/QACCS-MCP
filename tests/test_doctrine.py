@@ -221,8 +221,16 @@ def test_production_mode_requires_auth() -> None:
                                  allow_anonymous=True)
     assert locked.auth_enforced is True
     assert locked.deployment_mode == "production"
-    unset = dataclasses.replace(SETTINGS, production_mode=True, mcp_auth_token="")
-    assert any("MCP_AUTH_TOKEN" in problem for problem in unset.config_problems)
+    # Anonymous /mcp is the deliberate posture: the lab proxy and ChatGPT
+    # connectors send no bearer, so an unset token is not a configuration fault.
+    assert locked.anonymous_scope == "full"
+    unset = dataclasses.replace(SETTINGS, production_mode=True, mcp_auth_token="",
+                                allow_anonymous=True)
+    assert not any("MCP_AUTH_TOKEN" in problem for problem in unset.config_problems)
+    # Opting out of anonymous access without a token IS a fault worth reporting.
+    closed = dataclasses.replace(SETTINGS, production_mode=True, mcp_auth_token="",
+                                 allow_anonymous=False)
+    assert any("MCP_AUTH_TOKEN" in problem for problem in closed.config_problems)
 
 
 

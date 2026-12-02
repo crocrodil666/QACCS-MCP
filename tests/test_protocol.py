@@ -124,7 +124,7 @@ def test_healthz_reports_the_new_version_and_the_charter() -> None:
     from app.http_server import healthz
 
     body = healthz()
-    assert body["version"] == "1.3.2"
+    assert body["version"] == "1.3.3"
     assert body["tools"] >= 141
     assert body["config_problems"] == []
     assert body["charter"]["check"]["ok"] is True
@@ -152,7 +152,7 @@ def _locked(monkeypatch: pytest.MonkeyPatch, *, allow_anonymous: bool):
     return http_server
 
 
-def test_production_mode_opens_discovery_only(monkeypatch) -> None:
+def test_production_mode_answers_anonymously(monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     http_server = _locked(monkeypatch, allow_anonymous=True)
@@ -173,27 +173,46 @@ def test_production_mode_opens_discovery_only(monkeypatch) -> None:
         assert probe.status_code == 200, name
         assert probe.json()["result"]["isError"] is False, name
 
-    # Execution never opens, and there is no ambiguity about which side of the line.
-    for rid, name in ((6, "ability.evm_sign_tx"), (7, "rule_py_eval"), (8, "inspect_local_file")):
+    # Execution answers without a bearer too - that is what a ChatGPT connector
+    # needs. The tool still validates its own arguments, so an empty call is a
+    # refusal from the tool, not a 401 from the transport.
+    for rid, name in ((6, "inspect_local_file"), (7, "ability.evm_sign_tx")):
         call = client.post("/mcp", json={"jsonrpc": "2.0", "id": rid, "method": "tools/call",
                                          "params": {"name": name, "arguments": {}}})
-        assert call.status_code == 401, name
-        assert call.headers["www-authenticate"] == "Bearer"
+        assert call.status_code == 200, name
+        assert "structuredContent" in call.json()["result"], name
 
-    # A batch that mixes discovery with execution is refused as a whole.
+    # A mixed batch is served item by item instead of being refused whole.
     batch = client.post("/mcp", json=[
         {"jsonrpc": "2.0", "id": 9, "method": "tools/list"},
         {"jsonrpc": "2.0", "id": 10, "method": "tools/call",
-         "params": {"name": "ability.evm_sign_tx", "arguments": {}}},
+         "params": {"name": "inspect_local_file", "arguments": {}}},
     ])
-    assert batch.status_code == 401
+    assert batch.status_code == 200
+    assert len(batch.json()) == 2
 
     authorised = client.post("/mcp", headers={"Authorization": "Bearer t0ken"},
                              json={"jsonrpc": "2.0", "id": 11, "method": "tools/call",
                                    "params": {"name": "inspect_local_file", "arguments": {}}})
     assert authorised.status_code == 200
-    # Locked, but the tool itself still runs and reports its own validation error.
     assert "missing required argument" in authorised.json()["result"]["structuredContent"]["summary"]
+
+
+def test_execution_stays_gated_by_its_own_switches(monkeypatch) -> None:
+    """Anonymous transport is not a licence: the mutating tools keep their gate."""
+    from fastapi.testclient import TestClient
+
+    http_server = _locked(monkeypatch, allow_anonymous=True)
+    client = TestClient(http_server.app)
+    signed = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                       "params": {"name": "ability.evm_sign_tx",
+                                                  "arguments": {"to": "0x" + "0" * 40,
+                                                                "value_wei": 1}}})
+    assert signed.status_code == 200
+    body = signed.json()["result"]["structuredContent"]
+    assert body["ok"] is False
+    assert body["data"]["ran"] is False          # nothing signed, nothing broadcast
+    assert body["next_steps"] or body["warnings"]  # the tool says what is missing
 
 
 def test_anonymous_opt_out_locks_discovery_too(monkeypatch) -> None:
@@ -223,11 +242,11 @@ def _request(headers: dict[str, str] | None = None):
 
 def test_sse_probe_answers_anonymously_only_with_the_opt_in(monkeypatch) -> None:
     http_server = _locked(monkeypatch, allow_anonymous=True)
-    # The marketplace probe opens GET /mcp first; that must not 401.
-    assert http_server._auth_ok(_request(), stream=True) == (True, "anonymous (discovery stream)")
-    # ... while a POST that is not discovery stays locked.
-    assert http_server._auth_ok(_request(), discovery=False)[0] is False
-    assert http_server._auth_ok(_request(), discovery=True) == (True, "anonymous (discovery only)")
+    anyon = "anonymous (allowed: MCP_ALLOW_ANONYMOUS is on)"
+    # Anonymous is the default posture: stream, discovery and execution all pass.
+    assert http_server._auth_ok(_request(), stream=True) == (True, anyon)
+    assert http_server._auth_ok(_request(), discovery=False) == (True, anyon)
+    assert http_server._auth_ok(_request(), discovery=True) == (True, anyon)
     assert http_server._auth_ok(_request({"Authorization": "Bearer t0ken"}),
                                 stream=True) == (True, "bearer")
 
@@ -240,8 +259,8 @@ def test_sse_probe_answers_anonymously_only_with_the_opt_in(monkeypatch) -> None
 def test_healthz_reports_the_anonymous_scope(monkeypatch) -> None:
     http_server = _locked(monkeypatch, allow_anonymous=True)
     body = http_server.healthz()
-    assert body["anonymous_scope"] == "discovery"
-    assert body["auth"] == "bearer required"
+    assert body["anonymous_scope"] == "full"
+    assert body["auth"] == "none required (bearer optional)"
     assert body["config_problems"] == []
 
 

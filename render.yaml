@@ -38,11 +38,10 @@ services:
         value: "90"
       - key: VENICE_MAX_TOKENS
         value: "1600"
-      # Production posture: the endpoint requires a bearer token for execution and
-      # reports config_problems if anything about that posture is inconsistent.
-      # MCP_ALLOW_ANONYMOUS=true is the marketplace bridge: while locked it opens
-      # discovery only (initialize/tools/list/ping) so the QAC Lab probe can read the
-      # 141-tool catalogue. Every tools/call still needs MCP_AUTH_TOKEN.
+      # Production posture: anonymous /mcp is the deliberate default so the QAC
+      # Lab proxy and a ChatGPT connector both work. Mutating abilities keep
+      # their own gates (explicit confirm, dry-run check, negative-net revert).
+      # Set MCP_ALLOW_ANONYMOUS=false with MCP_AUTH_TOKEN to require the bearer.
       - key: PRODUCTION_MODE
         value: "true"
       - key: MCP_ALLOW_ANONYMOUS

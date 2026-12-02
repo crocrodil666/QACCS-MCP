@@ -5,12 +5,13 @@ GET  /mcp     : SSE compatibility stream with a heartbeat
 GET  /healthz : liveness plus configuration summary
 GET  /        : service card for the marketplace
 
-Auth: set MCP_AUTH_TOKEN to require a bearer token. MCP_ALLOW_ANONYMOUS=true (the
-default) keeps the public read-only tools reachable so the Lab marketplace bridge,
-which sends no auth header, can install the plugin. When PRODUCTION_MODE is on the
-token is mandatory for execution; an explicit MCP_ALLOW_ANONYMOUS=true then only
-opens *discovery* (initialize, tools/list, ping, resources/list, prompts/list), so
-the Lab probes the real tool count without ever executing a tool anonymously.
+Auth: none by default. MCP_ALLOW_ANONYMOUS defaults to true, so initialize,
+tools/list and tools/call all answer without a header - which is what a ChatGPT
+connector and the QAC Lab proxy need. A valid MCP_AUTH_TOKEN bearer is still
+honoured when supplied. Set MCP_ALLOW_ANONYMOUS=false (with MCP_AUTH_TOKEN) to
+require the bearer again. Dangerous abilities keep their own gates regardless:
+the sign/broadcast paths need an explicit confirm, BROADCAST_ALLOWED must be on,
+and ability_dry_run_gate reverts a negative balance delta.
 """
 from __future__ import annotations
 
@@ -161,29 +162,27 @@ def _note_rejection(methods: set[str], raw: bytes) -> None:
 
 def _auth_ok(request: Request, discovery: bool = False,
              stream: bool = False) -> tuple[bool, str]:
+    """Bearer is optional: /mcp answers anonymously unless it is switched off.
+
+    A ChatGPT connector cannot prompt for a token and the QAC Lab proxy sends
+    none, so anonymous is the default posture (MCP_ALLOW_ANONYMOUS defaults to
+    true). A valid bearer is still honoured and reported as such. Set
+    MCP_ALLOW_ANONYMOUS=false (with MCP_AUTH_TOKEN) to require the bearer.
+    """
     token = SETTINGS.mcp_auth_token
-    if not token:
-        if SETTINGS.production_mode:
-            return False, "PRODUCTION_MODE requires MCP_AUTH_TOKEN"
-        return True, "open (MCP_AUTH_TOKEN not set)"
     supplied = ""
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("bearer "):
         supplied = auth[7:].strip()
     supplied = supplied or request.query_params.get("token", "")
-    if supplied and secrets.compare_digest(supplied, token):
+    if token and supplied and secrets.compare_digest(supplied, token):
         return True, "bearer"
-    if SETTINGS.allow_anonymous and not SETTINGS.auth_enforced:
-        return True, "anonymous (allowed for marketplace compatibility)"
-    # Explicit MCP_ALLOW_ANONYMOUS=true under PRODUCTION_MODE: discovery only, so
-    # the Lab can read the tool list without a token. Execution stays locked.
-    if SETTINGS.allow_anonymous and SETTINGS.auth_enforced:
-        if stream:
-            # The marketplace probe opens the SSE endpoint first; it carries a
-            # heartbeat and no data, so it can answer anonymously.
-            return True, "anonymous (discovery stream)"
-        if discovery:
-            return True, "anonymous (discovery only)"
+    if SETTINGS.allow_anonymous:
+        return True, "anonymous (allowed: MCP_ALLOW_ANONYMOUS is on)"
+    if not token:
+        if SETTINGS.production_mode:
+            return False, "PRODUCTION_MODE requires MCP_AUTH_TOKEN"
+        return True, "open (no token configured)"
     return False, "missing or invalid bearer token"
 
 
@@ -316,7 +315,8 @@ def healthz() -> dict[str, Any]:
             "public_base_url": SETTINGS.public_base_url,
             "storage": storage.storage_stats(), "skills": len(skills.discoverable()),
             "discoveries": discovery.summary()["total"],
-            "auth": "bearer required" if SETTINGS.auth_enforced else "bearer optional",
+            "auth": ("none required (bearer optional)" if SETTINGS.allow_anonymous
+                 else "bearer required"),
             "anonymous_scope": SETTINGS.anonymous_scope,
             "mode": SETTINGS.deployment_mode, "config_problems": SETTINGS.config_problems,
             "doctrine": {"version": doctrine.DOCTRINE_VERSION,

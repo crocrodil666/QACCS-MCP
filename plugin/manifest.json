@@ -2,20 +2,21 @@
   "name": "QAC Cybersecurity",
   "slug": "qac-cybersecurity",
   "publisher": "OneNess Technologies",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
   "base_url": "https://qaccs-mcp.onrender.com",
   "url": "https://qaccs-mcp.onrender.com/mcp",
   "mcp_endpoint": "https://qaccs-mcp.onrender.com/mcp",
   "health_endpoint": "https://qaccs-mcp.onrender.com/healthz",
   "deployed_on": "Render web service srv-dc7kc515efls739u70rg, oregon, starter plan, docker runtime, 1 GB disk mounted at /var/data",
-  "hosting_note": "Durable public host on Render in PRODUCTION_MODE: anonymous tools/list -> 200 with 141 tools (discovery only), anonymous getHealth/get_server_info/ping -> 200, anonymous ability.evm_sign_tx / inspect_local_file -> 401, bearer -> 200, /healthz reports config_problems=[] and anonymous_scope=discovery. The QAC Lab verifier returns 3/3 PASS. The earlier Cloudflare quick-tunnel hostname was ephemeral and is retired.",
+  "hosting_note": "Durable public host on Render in PRODUCTION_MODE: /mcp answers anonymously (initialize, tools/list, tools/call, SSE heartbeat and mixed batches all return 200) so the QAC Lab proxy and a ChatGPT connector both connect without a bearer. A valid bearer is still honoured when one is set. Mutating abilities keep their own gates (explicit confirm, dry-run check, negative-net revert); /healthz reports anonymous_scope=full and config_problems=[]. The earlier Cloudflare quick-tunnel hostname was ephemeral and is retired.",
   "transport": "streamable-http",
   "protocol": "2025-06-18",
   "auth": {
-    "type": "bearer-required",
-    "header": "Authorization: Bearer <MCP_AUTH_TOKEN>",
-    "note": "PRODUCTION_MODE=true: every /mcp call that executes needs the bearer. Because the QAC Lab probe sends no auth header, an explicit MCP_ALLOW_ANONYMOUS=true opens *discovery* only - initialize, tools/list, ping, resources/list, prompts/list, GET /mcp (SSE heartbeat) and the three read-only tools the Lab's handshake calls (getHealth, get_server_info, ping). Everything else, including ability.evm_sign_tx and inspect_local_file, is refused with 401 + WWW-Authenticate: Bearer; /healthz reports anonymous_scope=discovery and any refused payload is logged to /var/data/rejects.log (bounded)."
+    "type": "none",
+    "optional_bearer_env": "MCP_AUTH_TOKEN",
+    "header": "Authorization: Bearer <MCP_AUTH_TOKEN> (optional)",
+    "note": "Anonymous /mcp is the default: MCP_ALLOW_ANONYMOUS=true gives every method, including tools/call, without a token, because a ChatGPT connector cannot prompt for one. Set MCP_ALLOW_ANONYMOUS=false (with MCP_AUTH_TOKEN) to require the bearer again; valid bearers are honoured in either mode."
   },
   "models": {
     "provider": "Venice.ai",
