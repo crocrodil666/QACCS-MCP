@@ -220,10 +220,12 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
     chosen = port or _free_port()
     faucet = _free_port()
     base = _free_port()
+    gossip = _free_port()
     ledger = _fork_dir() / f"ledger-{secrets.token_hex(4)}"
     ledger.mkdir(parents=True, exist_ok=True)
     argv = [validator, "--ledger", str(ledger), "--rpc-port", str(chosen),
-            "--faucet-port", str(faucet), "--dynamic-port-range", f"{base}-{base + 120}",
+            "--faucet-port", str(faucet), "--gossip-port", str(gossip),
+            "--dynamic-port-range", f"{base}-{base + 120}",
             "--reset", "--quiet"]
     targets = [item.strip() for item in clone.split(",") if item.strip()]
     source_url = (rpc_url or os.environ.get("SOLANA_RPC_URL", "")).strip()
