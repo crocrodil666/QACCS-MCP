@@ -182,25 +182,24 @@ def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
     false and ``replaceRecentBlockhash`` true, so fee payer derivability and
     freshness stay honest while no key material is involved.
     """
+    target = _resolve("solana", endpoint)
     try:
-        from solders.transaction import Transaction  # type: ignore
-        vm_cls = None
+        raw = base64.b64decode(message_b64)
+        payload = base64.b64encode(raw).decode("ascii")
         try:
-            from solders.versioned_message import VersionedMessage as vm_cls  # type: ignore
-        except Exception:  # noqa: BLE001 - older solders layouts
-            vm_cls = None
-        if vm_cls is not None:
-            versioned = vm_cls.deserialize(raw)
+            from solders.transaction import Transaction  # type: ignore
+            from solders.versioned_message import VersionedMessage  # type: ignore
+            versioned = VersionedMessage.deserialize(raw)
             key = keyring.load_solana(seed)
             signer = key["keypair"]
             tx = Transaction([signer.pubkey()], versioned)
             tx.partial_sign([signer], versioned.recent_blockhash())
             payload = base64.b64encode(bytes(tx)).decode("ascii")
-        else:
+        except ImportError:
             # solders absent: hand the message to the RPC as-is; with
             # sigVerify=false and replaceRecentBlockhash=true an unsigned
             # wire message simulates faithfully for read-only evaluation.
-            payload = base64.b64encode(raw).decode("ascii")
+            pass
         sim = rpc.probe(target, "simulateTransaction",
                         [payload, {"encoding": "base64", "sigVerify": False,
                                    "replaceRecentBlockhash": True,
