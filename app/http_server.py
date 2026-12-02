@@ -7,7 +7,10 @@ GET  /        : service card for the marketplace
 
 Auth: set MCP_AUTH_TOKEN to require a bearer token. MCP_ALLOW_ANONYMOUS=true (the
 default) keeps the public read-only tools reachable so the Lab marketplace bridge,
-which sends no auth header, can install the plugin.
+which sends no auth header, can install the plugin. When PRODUCTION_MODE is on the
+token is mandatory for execution; an explicit MCP_ALLOW_ANONYMOUS=true then only
+opens *discovery* (initialize, tools/list, ping, resources/list, prompts/list), so
+the Lab probes the real tool count without ever executing a tool anonymously.
 """
 from __future__ import annotations
 
@@ -35,6 +38,20 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
 
 _STARTED = False
 
+# Methods an unauthenticated caller may use while the endpoint is locked. The QAC
+# Lab probe sends no Authorization header, so without these it reports "tools/list
+# returned no tools" even though the listing itself is fine. Nothing here executes
+# or mutates anything: a tools/call always needs the bearer.
+_ANONYMOUS_METHODS = frozenset({
+    "initialize",
+    "ping",
+    "tools/list",
+    "resources/list",
+    "prompts/list",
+    "notifications/initialized",
+    "notifications/cancelled",
+})
+
 
 @app.on_event("startup")
 def _startup() -> None:
@@ -44,7 +61,18 @@ def _startup() -> None:
     _STARTED = True
 
 
-def _auth_ok(request: Request) -> tuple[bool, str]:
+def _methods_of(payload: Any) -> set[str]:
+    """Every JSON-RPC method named in a single request or a batch."""
+    items = payload if isinstance(payload, list) else [payload]
+    methods: set[str] = set()
+    for item in items:
+        method = item.get("method") if isinstance(item, dict) else None
+        if isinstance(method, str):
+            methods.add(method)
+    return methods
+
+
+def _auth_ok(request: Request, methods: set[str] | None = None) -> tuple[bool, str]:
     token = SETTINGS.mcp_auth_token
     if not token:
         if SETTINGS.production_mode:
@@ -59,6 +87,10 @@ def _auth_ok(request: Request) -> tuple[bool, str]:
         return True, "bearer"
     if SETTINGS.allow_anonymous and not SETTINGS.auth_enforced:
         return True, "anonymous (allowed for marketplace compatibility)"
+    # Explicit MCP_ALLOW_ANONYMOUS=true under PRODUCTION_MODE: discovery only, so
+    # the Lab can read the tool list without a token. Execution stays locked.
+    if SETTINGS.allow_anonymous and methods and methods <= _ANONYMOUS_METHODS:
+        return True, "anonymous (discovery only)"
     return False, "missing or invalid bearer token"
 
 
@@ -122,15 +154,25 @@ def _handle(req: dict[str, Any]) -> dict[str, Any] | None:
 @app.post("/mcp")
 async def mcp_post(request: Request) -> JSONResponse:
     ok, reason = _auth_ok(request)
+    body: Any = None
     if not ok:
-        return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401,
-                            headers={"WWW-Authenticate": "Bearer",
-                                     "Access-Control-Allow-Origin": "*"})
-    try:
-        body = await request.json()
-    except Exception:
-        return JSONResponse(_error(None, -32700, "parse error"), status_code=400,
-                            headers={"Access-Control-Allow-Origin": "*"})
+        # Read the body once so an explicit MCP_ALLOW_ANONYMOUS=true can admit
+        # discovery requests (the Lab probe) while tools/call stays locked.
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        ok, reason = _auth_ok(request, _methods_of(body))
+        if not ok:
+            return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401,
+                                headers={"WWW-Authenticate": "Bearer",
+                                         "Access-Control-Allow-Origin": "*"})
+    if body is None:
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse(_error(None, -32700, "parse error"), status_code=400,
+                                headers={"Access-Control-Allow-Origin": "*"})
     payload = body if isinstance(body, list) else [body]
     out = []
     for item in payload:
@@ -180,6 +222,7 @@ def healthz() -> dict[str, Any]:
             "storage": storage.storage_stats(), "skills": len(skills.discoverable()),
             "discoveries": discovery.summary()["total"],
             "auth": "bearer required" if SETTINGS.auth_enforced else "bearer optional",
+            "anonymous_scope": SETTINGS.anonymous_scope,
             "mode": SETTINGS.deployment_mode, "config_problems": SETTINGS.config_problems,
             "doctrine": {"version": doctrine.DOCTRINE_VERSION,
                          "cycles_verified": doctrine.CYCLES_VERIFIED,

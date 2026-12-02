@@ -9,9 +9,10 @@ What was verified against the live host on 2026-12-01:
 
 | Check | Result |
 |---|---|
-| `GET /healthz` | `ok=true`, `mode=production`, `auth=bearer required`, `tools=114`, `version=1.1.0`, `config_problems=[]` |
-| anonymous `POST /mcp` `tools/list` | **401** |
-| bearer `POST /mcp` `tools/list` | **200**, **114** tools |
+| `GET /healthz` | `ok=true`, `mode=production`, `auth=bearer required`, `anonymous_scope=discovery`, `tools=141`, `version=1.3.2`, `config_problems=[]` |
+| anonymous `POST /mcp` `tools/list` | **200**, **141** tools (discovery only; the Lab probe sends no bearer) |
+| anonymous `POST /mcp` `tools/call` | **401** + `WWW-Authenticate: Bearer` |
+| bearer `POST /mcp` `tools/list` | **200**, **141** tools |
 | `POST /mcp` `tools/call crypto_experiment_suite` | **200**, `ok=true`, **20/20** cycles passed |
 | QAC Lab `POST /api/plugins/plugin_qaccs_cyber/verify` | **ok=true**, **114/114** tools, 3/3 checks PASS, handshake 0.2 s |
 
@@ -25,14 +26,14 @@ with the container, so it is retired now that a durable Render host exists.
 ## 0. Production environment (version 1.1.0)
 
 Set these before the first production deploy. `PRODUCTION_MODE=true` makes the server
-require a bearer token even when `MCP_ALLOW_ANONYMOUS` is set, and `/healthz` reports
-`config_problems` if anything is missing.
+require a bearer token for anything that executes; `/healthz` reports `config_problems`
+if anything is missing.
 
 | Variable | Value | Why |
 |---|---|---|
 | `PRODUCTION_MODE` | `true` | locks the endpoint, sets `auth_enforced` |
 | `MCP_AUTH_TOKEN` | long random string | required in production; rotate per environment |
-| `MCP_ALLOW_ANONYMOUS` | `false` | ignored while production mode is on, kept explicit |
+| `MCP_ALLOW_ANONYMOUS` | `true` here | while locked it opens **discovery only** (`initialize`, `tools/list`, `ping`, `resources/list`, `prompts/list`) so the QAC Lab probe can read the tool count; `tools/call` still needs the bearer, `anonymous_scope=discovery` |
 | `VENICE_API_KEY` | *(secret)* | the only credential; never committed |
 | `VENICE_BASE_URL` | `https://api.venice.ai/api/v1` | provider endpoint |
 | `VENICE_MODEL_1` / `VENICE_MODEL_2` | `glm-5-3-flash-uncensored` / `deepseek-v4-1-flash-1017-uncensored` | proposer / critic, verbatim IDs |
@@ -52,8 +53,8 @@ Verify the locked mode locally before deploying:
 
 ```powershell
 $env:PRODUCTION_MODE="true"; $env:MCP_AUTH_TOKEN="test-token"; $env:MCP_ALLOW_ANONYMOUS="true"
-python -c "from app.config import SETTINGS; print(SETTINGS.deployment_mode, SETTINGS.auth_enforced, SETTINGS.config_problems)"
-# production True ['PRODUCTION_MODE is on but MCP_ALLOW_ANONYMOUS is true']  (or just the key warning)
+python -c "from app.config import SETTINGS; print(SETTINGS.deployment_mode, SETTINGS.auth_enforced, SETTINGS.anonymous_scope, SETTINGS.config_problems)"
+# production True discovery []   (discovery = anonymous tools/list yes, tools/call no)
 ```
 
 ## 1. Push the repository

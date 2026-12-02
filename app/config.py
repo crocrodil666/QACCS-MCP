@@ -38,12 +38,12 @@ _load_env_file(ROOT / ".env")
 
 SERVER_NAME = "qaccs-mcp"
 SERVER_TITLE = "QAC Cybersecurity"
-SERVER_VERSION = "1.3.1"
+SERVER_VERSION = "1.3.2"
 PUBLISHER = "OneNess Technologies"
 SLUG = "qac-cybersecurity"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST_PROTOCOL = PROTOCOL_VERSIONS[0]
-USER_AGENT = "QACCS-MCP/1.3.1 (+OneNess Technologies)"
+USER_AGENT = "QACCS-MCP/1.3.2 (+OneNess Technologies)"
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -120,6 +120,21 @@ class Settings:
         return bool(self.mcp_auth_token) and not self.allow_anonymous
 
     @property
+    def anonymous_scope(self) -> str:
+        """How far an unauthenticated caller gets.
+
+        ``none``      - every request needs the bearer.
+        ``discovery`` - initialize/tools/list/ping only (PRODUCTION_MODE with an
+                        explicit MCP_ALLOW_ANONYMOUS=true so the Lab can probe the
+                        tool count); tools/call still needs the bearer.
+        ``full``      - development mode with no token: the public read-only
+                        surface answers anonymous calls.
+        """
+        if not self.allow_anonymous:
+            return "none"
+        return "discovery" if self.auth_enforced else "full"
+
+    @property
     def deployment_mode(self) -> str:
         return "production" if self.production_mode else "development"
 
@@ -129,8 +144,9 @@ class Settings:
         problems: list[str] = []
         if self.production_mode and not self.mcp_auth_token:
             problems.append("PRODUCTION_MODE is on but MCP_AUTH_TOKEN is empty")
-        if self.production_mode and self.allow_anonymous:
-            problems.append("PRODUCTION_MODE is on but MCP_ALLOW_ANONYMOUS is true")
+        # MCP_ALLOW_ANONYMOUS=true is no longer a production defect: while the
+        # endpoint is locked it only opens discovery (see anonymous_scope), and
+        # every tools/call still needs the bearer.
         if not self.venice_api_key:
             problems.append("VENICE_API_KEY is not set (models run offline)")
         return problems

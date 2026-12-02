@@ -124,7 +124,7 @@ def test_healthz_reports_the_new_version_and_the_charter() -> None:
     from app.http_server import healthz
 
     body = healthz()
-    assert body["version"] == "1.3.1"
+    assert body["version"] == "1.3.2"
     assert body["tools"] >= 141
     assert body["config_problems"] == []
     assert body["charter"]["check"]["ok"] is True
@@ -138,3 +138,72 @@ def test_healthz_carries_no_key_material() -> None:
     text = json.dumps(healthz())
     assert "sk-" not in text and "rnd_" not in text
     assert "private" not in text.lower()
+
+
+# ------------------------------------------------------------------ auth posture
+
+def _locked(monkeypatch: pytest.MonkeyPatch, *, allow_anonymous: bool):
+    """Put the app in the live posture: PRODUCTION_MODE with a bearer token."""
+    from app import http_server
+
+    locked = dataclasses.replace(SETTINGS, production_mode=True, mcp_auth_token="t0ken",
+                                 allow_anonymous=allow_anonymous)
+    monkeypatch.setattr(http_server, "SETTINGS", locked)
+    return http_server
+
+
+def test_production_mode_opens_discovery_only(monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    http_server = _locked(monkeypatch, allow_anonymous=True)
+    client = TestClient(http_server.app)
+
+    listed = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    assert listed.status_code == 200
+    assert len(listed.json()["result"]["tools"]) == len(TOOLS)
+
+    init = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "initialize",
+                                     "params": {"protocolVersion": "2025-06-18"}})
+    assert init.status_code == 200
+
+    # Execution never opens: the Lab probe gets the catalogue, not the tools.
+    call = client.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                     "params": {"name": "ping", "arguments": {}}})
+    assert call.status_code == 401
+    assert call.headers["www-authenticate"] == "Bearer"
+
+    # A batch that mixes discovery with execution is refused as a whole.
+    batch = client.post("/mcp", json=[
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+         "params": {"name": "ping", "arguments": {}}},
+    ])
+    assert batch.status_code == 401
+
+    authorised = client.post("/mcp", headers={"Authorization": "Bearer t0ken"},
+                             json={"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                                   "params": {"name": "ping", "arguments": {}}})
+    assert authorised.status_code == 200
+    assert authorised.json()["result"]["isError"] is False
+
+
+def test_anonymous_opt_out_locks_discovery_too(monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    http_server = _locked(monkeypatch, allow_anonymous=False)
+    client = TestClient(http_server.app)
+
+    assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 1,
+                                     "method": "tools/list"}).status_code == 401
+    ok = client.post("/mcp", headers={"Authorization": "Bearer t0ken"},
+                     json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert ok.status_code == 200
+    assert http_server.SETTINGS.anonymous_scope == "none"
+
+
+def test_healthz_reports_the_anonymous_scope(monkeypatch) -> None:
+    http_server = _locked(monkeypatch, allow_anonymous=True)
+    body = http_server.healthz()
+    assert body["anonymous_scope"] == "discovery"
+    assert body["auth"] == "bearer required"
+    assert body["config_problems"] == []

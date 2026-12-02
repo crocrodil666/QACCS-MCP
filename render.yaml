@@ -38,12 +38,15 @@ services:
         value: "90"
       - key: VENICE_MAX_TOKENS
         value: "1600"
-      # Production posture: the endpoint requires a bearer token and reports
-      # config_problems if anything about that posture is inconsistent.
+      # Production posture: the endpoint requires a bearer token for execution and
+      # reports config_problems if anything about that posture is inconsistent.
+      # MCP_ALLOW_ANONYMOUS=true is the marketplace bridge: while locked it opens
+      # discovery only (initialize/tools/list/ping) so the QAC Lab probe can read the
+      # 141-tool catalogue. Every tools/call still needs MCP_AUTH_TOKEN.
       - key: PRODUCTION_MODE
         value: "true"
       - key: MCP_ALLOW_ANONYMOUS
-        value: "false"
+        value: "true"
       - key: MCP_AUTH_TOKEN
         sync: false
       - key: RUN_WORKERS
