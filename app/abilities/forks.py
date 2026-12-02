@@ -229,7 +229,9 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
     source_url = (rpc_url or os.environ.get("SOLANA_RPC_URL", "")).strip()
     mode = "local"
     if targets and source_url:
-        argv += ["--clone", ",".join(targets), "--url", source_url]
+        for t in targets:
+            argv += ["--clone", t]
+        argv += ["--url", source_url]
         mode = "clone"
     elif targets and account_file and account_pubkey:
         argv += ["--account", account_pubkey, account_file]
