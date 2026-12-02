@@ -232,10 +232,6 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
         for t in targets:
             argv += ["--clone", t]
         argv += ["--url", source_url]
-        # Clone mode starts from local genesis and pulls the named accounts one
-        # by one; the implicit full-snapshot bootstrap is what dies silently on
-        # managed hosts against current mainnet epochs.
-        argv += ["--no-snapshot-fetch", "--no-wait-for-vote"]
         mode = "clone"
     elif targets and account_file and account_pubkey:
         argv += ["--account", account_pubkey, account_file]
@@ -252,8 +248,16 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
                  {"mode": mode, "targets": targets, "ledger": str(ledger)})
     ready = _wait_for(endpoint, "getHealth", [], row, timeout, "solana-test-validator")
     if not ready["ready"]:
+        inner = ""
+        try:
+            vlog = ledger / "validator.log"
+            if vlog.exists():
+                inner = toolchain.redact(vlog.read_text(errors="replace")[-3000:])
+        except OSError:
+            pass
         return {"ready": False, "chain": "solana", "mode": mode, "endpoint": endpoint,
-                "error": ready["error"], "log_tail": _tail(row["_log"], 3000),
+                "error": ready["error"], "log_tail": _tail(row["_log"], 2000),
+                "ledger_log_tail": inner,
                 "argv": argv, "passed": False}
     genesis = rpc.probe(endpoint, "getGenesisHash", [])
     return {"ready": True, "chain": "solana", "mode": mode, "endpoint": endpoint,
