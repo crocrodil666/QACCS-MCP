@@ -36,9 +36,30 @@ _LOCK = threading.Lock()
 
 
 def _fork_dir() -> Path:
-    path = SETTINGS.work_dir / "abilities"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+    """Pick the first writable scratch dir for fork ledgers/logs.
+
+    PRIMARY comes from settings (DATA_DIR/work/abilities). Some managed hosts
+    (Render disks in particular) intermittently remount read-only, which used
+    to turn every fork boot into a PermissionError at birth. Fall back to the
+    OS temp dir so a fork can always come up somewhere writable.
+    """
+    candidates = [SETTINGS.work_dir / "abilities"]
+    tmp = os.environ.get("TMPDIR") or os.environ.get("TEMP") or "/tmp"
+    candidates.append(Path(tmp) / "qaccs-work" / "abilities")
+    for path in candidates:
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+            probe = path / ".write-probe"
+            with probe.open("wb") as fh:
+                fh.write(b"1")
+            probe.unlink()
+            return path
+        except OSError:
+            continue
+    raise RuntimeError(
+        "no writable work dir for forks (tried: "
+        + ", ".join(str(c) for c in candidates) + ")"
+    )
 
 
 def _free_port() -> int:
