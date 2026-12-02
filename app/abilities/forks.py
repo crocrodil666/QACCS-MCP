@@ -232,6 +232,10 @@ def solana_fork_up(clone: str = "", rpc_url: str = "", port: int = 0,
         for t in targets:
             argv += ["--clone", t]
         argv += ["--url", source_url]
+        # Clone mode starts from local genesis and pulls the named accounts one
+        # by one; the implicit full-snapshot bootstrap is what dies silently on
+        # managed hosts against current mainnet epochs.
+        argv += ["--no-snapshot-fetch", "--no-wait-for-vote"]
         mode = "clone"
     elif targets and account_file and account_pubkey:
         argv += ["--account", account_pubkey, account_file]
