@@ -232,3 +232,16 @@ def test_healthz_reports_the_anonymous_scope(monkeypatch) -> None:
     assert body["anonymous_scope"] == "discovery"
     assert body["auth"] == "bearer required"
     assert body["config_problems"] == []
+
+
+def test_payload_framings_the_bridges_actually_send() -> None:
+    from app.http_server import _parse_payload
+
+    plain = b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+    assert _parse_payload(plain)["method"] == "tools/list"
+    # SSE-framed body, the shape that used to look like an empty (anonymous) call.
+    assert _parse_payload(b'data: {"jsonrpc":"2.0","id":1,"method":"tools/list"}\n\n')["method"] == "tools/list"
+    # Object wrapped in other text.
+    assert _parse_payload(b'payload={"method":"tools/list"}')["method"] == "tools/list"
+    assert _parse_payload(b"") is None
+    assert _parse_payload(b"not json at all") is None

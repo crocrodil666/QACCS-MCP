@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
+import time
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -70,6 +71,51 @@ def _methods_of(payload: Any) -> set[str]:
         if isinstance(method, str):
             methods.add(method)
     return methods
+
+
+def _parse_payload(raw: bytes) -> Any:
+    """Parse a JSON-RPC body, tolerating the framings marketplaces actually send.
+
+    Straight JSON is the common case. Some bridges POST SSE-framed text
+    (``data: {...}``) or wrap the object in extra text, which used to look like an
+    empty body and therefore like an unauthenticated caller.
+    """
+    text = raw.decode("utf-8", "replace").strip()
+    if not text:
+        return None
+    if text.startswith("data:"):
+        joined = "\n".join(line.split(":", 1)[1].strip()
+                           for line in text.splitlines()
+                           if line.strip().startswith("data:"))
+        text = joined.strip() or text
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    start, end = text.find("{"), text.rfind("}")
+    if 0 <= start < end:
+        try:
+            return json.loads(text[start:end + 1])
+        except Exception:
+            return None
+    return None
+
+
+def _note_rejection(methods: set[str], raw: bytes) -> None:
+    """Leave one bounded breadcrumb per refused call so the gate is diagnosable.
+
+    The marketplace probe's only feedback is "401"; without this the payload that
+    tripped the gate is invisible. The file stops growing at 64 KB.
+    """
+    try:
+        path = SETTINGS.data_dir / "rejects.log"
+        if path.exists() and path.stat().st_size > 64_000:
+            return
+        snippet = raw.decode("utf-8", "replace")[:240].replace("\n", " ")
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(f"{int(time.time())} methods={sorted(methods)} body={snippet}\n")
+    except Exception:
+        pass
 
 
 def _auth_ok(request: Request, methods: set[str] | None = None,
@@ -161,22 +207,22 @@ def _handle(req: dict[str, Any]) -> dict[str, Any] | None:
 async def mcp_post(request: Request) -> JSONResponse:
     ok, reason = _auth_ok(request)
     body: Any = None
+    raw = b""
     if not ok:
         # Read the body once so an explicit MCP_ALLOW_ANONYMOUS=true can admit
         # discovery requests (the Lab probe) while tools/call stays locked.
-        try:
-            body = await request.json()
-        except Exception:
-            body = None
+        raw = await request.body()
+        body = _parse_payload(raw)
         ok, reason = _auth_ok(request, _methods_of(body))
         if not ok:
+            _note_rejection(_methods_of(body), raw)
             return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401,
                                 headers={"WWW-Authenticate": "Bearer",
                                          "Access-Control-Allow-Origin": "*"})
     if body is None:
-        try:
-            body = await request.json()
-        except Exception:
+        raw = raw or await request.body()
+        body = _parse_payload(raw)
+        if body is None:
             return JSONResponse(_error(None, -32700, "parse error"), status_code=400,
                                 headers={"Access-Control-Allow-Origin": "*"})
     payload = body if isinstance(body, list) else [body]
