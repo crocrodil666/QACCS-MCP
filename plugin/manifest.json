@@ -87,7 +87,7 @@
   "support": "bspgrowtech@gmail.com",
   "features": [
     "141 MCP tools, 16 of them cybernetics lanes",
-    "114 MCP tools and a 253-tool Hermes toolbelt",
+    "141 MCP tools and a 253-tool Hermes toolbelt",
     "Capability doctrine: 20 verified cycles, 20 chartered fusion abilities, 20 crypto cycles",
     "Cycle 10 performs a real SHA-256 length-extension forgery and shows HMAC survives it",
     "Cycle 17 runs a full CBC padding-oracle decryption and reports its query count",
@@ -111,8 +111,8 @@
     "network": "Only the configured Venice endpoint is contacted."
   },
   "install": {
-    "marketplace": "Published in the QAC Lab Plugins directory as plugin_qaccs_cyber (public=true). The Lab's verifier returns 3/3 PASS at 114 tools.",
-    "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public}. Because this endpoint enforces a bearer, also add the plugin to the Lab's seeded specs with token_env: \"QACCS_TOKEN\" and set QACCS_TOKEN in the Lab environment - create_plugin does not accept token_env.",
+    "marketplace": "Published at https://qaclab.fun as plugin_3dca557ab203 (public=true, one public discovery disc_fa43274be1de4110). The Lab lists the record and its verifier passes the discovery check, but its tool count stays 0 while the probe reads 'tools/list returned no tools: unauthorized': the published plugin is bearer-gated and the Lab's create_plugin drops token_env.",
+    "qac_lab_api": "POST <lab>/api/plugins with X-Session-Token and {name, description, url, public, tools}; scripts/publish_to_qaclab.py does this end to end (idempotent, attaches the discovery, runs the Lab verifier). A bearer-only endpoint turns green one of two ways: set MCP_ALLOW_ANONYMOUS=true on this service, or add the plugin to the Lab's seeded specs with token_env: \"QACCS_TOKEN\" and set QACCS_TOKEN in the Lab environment - create_plugin does not accept token_env.",
     "direct_client": {
       "transport": "streamable-http",
       "url": "https://qaccs-mcp.onrender.com/mcp",
