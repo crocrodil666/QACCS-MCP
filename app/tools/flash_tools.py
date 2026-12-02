@@ -44,15 +44,20 @@ def ability_flash_plan(chain: str = "base", token: str = "", amount: int = 0,
 @tool("ability.flash_execute",
       "Simulate (and, behind gates, broadcast) a flash plan.",
       tags=("ability", "flash", "execution", "mutating"))
-def ability_flash_execute(plan: dict | str = "", endpoint: str = "",
+def ability_flash_execute(plan: dict | str | None = None, endpoint: str = "",
                           simulate: bool = True, broadcast: bool = False,
                           seed: str = "") -> dict[str, Any]:
     import json as _json
+    if plan in (None, ""):
+        return env("flash_execute needs plan=<plan object or JSON>",
+                   {"ability": "ability.flash_execute", "ran": False}, ok=False,
+                   warnings=["no plan supplied"])
     if isinstance(plan, str):
         try:
             plan = _json.loads(plan)
         except Exception as exc:  # noqa: BLE001
-            return env(f"unreadable plan: {exc}"[:180], {"ran": False}, ok=False,
+            return env(f"unreadable plan: {exc}"[:180],
+                       {"ability": "ability.flash_execute", "ran": False}, ok=False,
                        warnings=["plan must be an object or JSON string"])
     res = flash.flash_execute(plan, endpoint=endpoint, simulate=simulate,
                               broadcast=broadcast, seed=seed)
