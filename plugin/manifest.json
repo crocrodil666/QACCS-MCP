@@ -2,7 +2,7 @@
   "name": "QAC Cybersecurity",
   "slug": "qac-cybersecurity",
   "publisher": "OneNess Technologies",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "A defensive cybersecurity research lab for agent-algorithm fusion, Cirq experiments, 20 chartered fusion abilities, 20 cryptographic experiment cycles, cross-language operator middleware, code review, artifact analysis, telemetry, and reproducible skill discovery.",
   "base_url": "https://qaccs-mcp.onrender.com",
   "url": "https://qaccs-mcp.onrender.com/mcp",

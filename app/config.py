@@ -38,12 +38,12 @@ _load_env_file(ROOT / ".env")
 
 SERVER_NAME = "qaccs-mcp"
 SERVER_TITLE = "QAC Cybersecurity"
-SERVER_VERSION = "1.3.0"
+SERVER_VERSION = "1.3.1"
 PUBLISHER = "OneNess Technologies"
 SLUG = "qac-cybersecurity"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST_PROTOCOL = PROTOCOL_VERSIONS[0]
-USER_AGENT = "QACCS-MCP/1.2 (+OneNess Technologies)"
+USER_AGENT = "QACCS-MCP/1.3.1 (+OneNess Technologies)"
 
 
 def _bool(name: str, default: bool) -> bool:

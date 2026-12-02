@@ -367,6 +367,10 @@ def secret_scan(text: str, context: str = "") -> dict[str, Any]:
             row["controls_address"] = _evm_address_from_key(value)
         if kind == "solana_secret_key":
             row["controls_pubkey"] = _solana_pubkey_from_b58(value)
+            # A base58 blob that actually decodes into a keypair is no longer a guess:
+            # it signs for that pubkey, so it ranks with a hex private key.
+            if row["controls_pubkey"]:
+                row["severity"] = "critical"
         rows[value] = row
 
     # Strong patterns first so a key keeps its kind even when it was also assigned.

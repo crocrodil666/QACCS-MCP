@@ -124,7 +124,7 @@ def test_healthz_reports_the_new_version_and_the_charter() -> None:
     from app.http_server import healthz
 
     body = healthz()
-    assert body["version"] == "1.3.0"
+    assert body["version"] == "1.3.1"
     assert body["tools"] >= 141
     assert body["config_problems"] == []
     assert body["charter"]["check"]["ok"] is True

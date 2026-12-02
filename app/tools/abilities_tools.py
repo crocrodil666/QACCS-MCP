@@ -46,9 +46,12 @@ def _summary(aid: str, data: dict[str, Any]) -> str:
                 f"broadcast={'yes' if (data.get('broadcast') or {}).get('sent') else 'no'} "
                 f"({gate.get('reason', '')})")
     if aid == "ability.evm_sign_tx":
+        sim = data.get("simulation") or {}
         return (f"signed evm tx {str(data.get('tx_hash'))[:18]}... "
                 f"value={data.get('value_wei')} wei "
+                f"simulation={sim.get('verdict') or ('clean' if sim.get('ran') else 'not clean')} "
                 f"broadcast={'yes' if (data.get('broadcast') or {}).get('sent') else 'no'}")
+
     if aid == "ability.middleware_execute":
         return (f"middleware: {len(data.get('agreeing', []))}/{data.get('target_count', 0)} "
                 f"targets agree, mean agreement={data.get('agreement')}")

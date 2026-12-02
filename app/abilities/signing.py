@@ -3,10 +3,19 @@
 Every signing entry point returns the same contract:
 
 * ``tx_base64`` / ``raw_transaction`` - the signed bytes,
-* ``simulation`` - what the node said would happen, always attempted first,
+* ``simulation`` - what the node said would happen, always attempted first, with a
+  plain ``verdict``/``clean`` flag beside the raw error,
 * ``broadcast`` - absent unless the caller passed ``broadcast=True`` *and* the
   operator turned on ``QACCS_ALLOW_BROADCAST``; on a broadcast it carries the
-  signature, the fee actually paid and the measured balance delta.
+  signature, the fee actually paid and the measured balance delta,
+* ``checks`` - the invariants this ability owns: the payload exists, it recovers to
+  the signer, and nothing was sent unless the gate opened on a clean simulation.
+
+``checks`` deliberately does not score the chain's opinion of the transaction. A
+derived demo key holds no funds, so ``eth_call`` reverts with "insufficient funds"
+while the signed payload is perfectly valid; that lands in ``simulation.verdict``
+as data instead of turning a good signature into a failed tool call, and the
+broadcast branch still refuses to send on it.
 
 Read-only is the default in two independent places, so neither a model nor a
 tool argument alone can move funds.
@@ -35,6 +44,11 @@ def _already_sent(signature: str) -> bool:
 def _mark_sent(signature: str) -> None:
     if signature:
         _SENT.add(signature)
+
+
+def _sent(result: dict[str, Any]) -> bool:
+    """True only when this call really broadcast: an absent block means nothing sent."""
+    return bool((result.get("broadcast") or {}).get("sent"))
 
 
 def _gate(broadcast: bool, endpoint: str) -> tuple[bool, str]:
@@ -112,6 +126,10 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
                                       "replaceRecentBlockhash": True,
                                       "commitment": "confirmed"}], timeout=30)
     sim_value = ((simulation.get("result") or {}).get("value") or {}) if simulation["ok"] else {}
+    # Never send on a dirty simulation: a failed probe or an on-chain err is enough
+    # to stop, because the only thing worse than not sending is sending something
+    # the node already told us would fail.
+    simulation_clean = bool(simulation["ok"]) and sim_value.get("err") is None
     result: dict[str, Any] = {
         "chain": "solana", "kind": kind, "endpoint": target,
         "from_pubkey": str(signer.pubkey()), "to_pubkey": destination,
@@ -122,16 +140,14 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
                        "err": sim_value.get("err"),
                        "units_consumed": sim_value.get("unitsConsumed"),
                        "logs": (sim_value.get("logs") or [])[-8:],
-                       "account_delta": sim_value.get("accounts")},
+                       "account_delta": sim_value.get("accounts"),
+                       "verdict": "clean" if simulation_clean else "not clean",
+                       "clean": simulation_clean},
     }
     allowed, reason = _gate(broadcast, target)
     result["broadcast_gate"] = {"requested": bool(broadcast), "allowed": allowed,
                                "reason": reason}
     if broadcast and allowed:
-        # Never send on a dirty simulation: a failed probe or an on-chain err is
-        # enough to stop, because the only thing worse than not sending is sending
-        # something the node already told us would fail.
-        simulation_clean = bool(simulation["ok"]) and sim_value.get("err") is None
         if not simulation_clean:
             result["broadcast"] = {"sent": False, "already_seen": False,
                                    "reason": (f"refused to send: simulation not clean "
@@ -143,7 +159,10 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
         "signed": bool(signature),
         "simulated": bool(simulation["ok"]),
         "pubkey_matches_keyring": result["from_pubkey"] == key["pubkey"],
-        "read_only_unless_gated": (not broadcast) or allowed,
+        # A refused send is the correct outcome, so it passes; a real send only
+        # passes when the gate opened and the simulation was clean.
+        "no_send_without_gate": (not _sent(result)) or allowed,
+        "no_send_after_dirty_simulation": (not _sent(result)) or simulation_clean,
     }
     result["passed"] = all(result["checks"].values())
     return result
@@ -198,6 +217,43 @@ def _evm_hex(value: int) -> str:
     return hex(int(value))
 
 
+def _recovers_to(raw_hex: str, address: str) -> bool:
+    """Recover the signer from the raw transaction.
+
+    A payload whose signature does not recover to the expected address is not a
+    signature, so this is the honest test that signing worked - it never looks at
+    the key, only at what the signed bytes prove.
+    """
+    try:
+        from eth_account import Account  # type: ignore
+
+        return Account.recover_transaction(raw_hex).lower() == address.lower()
+    except Exception:  # noqa: BLE001 - an unrecoverable payload is simply not a pass
+        return False
+
+
+def _evm_key_bytes(private_key: Any) -> bytes:
+    """The 32 raw key bytes, whatever shape the keyring handed back.
+
+    ``eth_keys.PrivateKey`` implements ``__index__``, so ``bytes(pk)`` does not
+    mean "serialise me" - it means "build a bytes object that long", i.e. a
+    2**256-byte allocation that raises OverflowError instead of signing. Always
+    go through ``to_bytes()`` (or the raw buffer) and never through ``bytes(pk)``.
+    """
+    if isinstance(private_key, (bytes, bytearray, memoryview)):
+        raw = bytes(private_key)
+    elif isinstance(private_key, str):
+        cleaned = private_key[2:] if private_key.startswith("0x") else private_key
+        raw = bytes.fromhex(cleaned)
+    elif hasattr(private_key, "to_bytes"):
+        raw = private_key.to_bytes()
+    else:  # last resort: an int-like key
+        raw = int(private_key).to_bytes(32, "big")
+    if len(raw) != 32:
+        raise ValueError(f"EVM private key must be 32 bytes, got {len(raw)}")
+    return raw
+
+
 def _balance_evm(endpoint: str, address: str) -> int | None:
     probe = rpc.probe(endpoint, "eth_getBalance", [address, "latest"])
     return int(str(probe["result"]), 16) if probe["ok"] and probe["result"] else None
@@ -216,7 +272,7 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
             "python package eth-account is required for EVM signing") from exc
     target = _resolve("evm", endpoint)
     key = keyring.load_evm(seed)
-    signer = Account.from_key(bytes(key["private_key"]))
+    signer = Account.from_key(_evm_key_bytes(key["private_key"]))
     payload_data = data if data.startswith("0x") else "0x" + data
     if not to and payload_data in {"0x", ""}:
         raise ValueError("give a recipient address, or calldata for a deployment")
@@ -243,6 +299,8 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
     if not raw_hex.startswith("0x"):
         raw_hex = "0x" + raw_hex
     simulated = rpc.probe(target, "eth_call", [call, "latest"])
+    simulation_clean = bool(simulated["ok"]) and not (
+        isinstance(simulated.get("result"), str) and simulated["result"] == "")
     before = _balance_evm(target, signer.address)
     result: dict[str, Any] = {
         "chain": "evm", "endpoint": target, "from_address": signer.address,
@@ -253,14 +311,17 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
         "key_source": key["source"],
         "simulation": {"ran": simulated["ok"], "error": simulated.get("error", ""),
                        "return_data": simulated.get("result"),
-                       "estimate_gas": estimate.get("result") if estimate["ok"] else None},
+                       "estimate_gas": estimate.get("result") if estimate["ok"] else None,
+                       # The node's answer, stated plainly: a demo key that holds no
+                       # funds reverts here while the signed payload stays valid, and
+                       # that has to be readable without guessing from the error text.
+                       "verdict": "clean" if simulation_clean else "not clean",
+                       "clean": simulation_clean},
     }
     allowed, reason = _gate(broadcast, target)
     result["broadcast_gate"] = {"requested": bool(broadcast), "allowed": allowed,
                                 "reason": reason}
     if broadcast and allowed:
-        simulation_clean = bool(simulated["ok"]) and not (
-            isinstance(simulated.get("result"), str) and simulated["result"] == "")
         if not simulation_clean:
             result["broadcast"] = {"sent": False, "already_seen": False,
                                    "reason": (f"refused to send: eth_call simulation not clean "
@@ -270,9 +331,15 @@ def evm_sign_tx(to: str = "", value_wei: int = 0, data: str = "0x", endpoint: st
                                             tx_hash="0x" + bytes(signed.hash).hex())
     result["checks"] = {
         "signed": bool(raw_hex),
-        "simulated": bool(simulated["ok"]),
+        # The signed bytes must prove the signer, not merely exist.
+        "signature_recovers_to_signer": _recovers_to(raw_hex, signer.address),
         "address_matches_keyring": result["from_address"] == key["address"],
-        "read_only_unless_gated": (not broadcast) or allowed,
+        # Nothing is sent unless the gate opened - a refusal is what should happen,
+        # so it is a pass, and a send is only a pass when the gate allowed it.
+        "no_send_without_gate": (not _sent(result)) or allowed,
+        # Same rule against the chain's own answer: a dirty simulation can never
+        # justify a send, whichever switch was flipped.
+        "no_send_after_dirty_simulation": (not _sent(result)) or simulation_clean,
     }
     result["passed"] = all(result["checks"].values())
     return result
