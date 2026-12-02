@@ -183,9 +183,12 @@ def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
     freshness stay honest while no key material is involved.
     """
     target = _resolve("solana", endpoint)
+    probe_err: str | None = None
     try:
         raw = base64.b64decode(message_b64)
-        payload = base64.b64encode(raw).decode("ascii")
+        # Frame as a zero-signature transaction wire: ShortVec(0) + message.
+        # With sigVerify=false + replaceRecentBlockhash=true nodes simulate it.
+        payload = base64.b64encode(b"\x00" + raw).decode("ascii")
         try:
             from solders.transaction import Transaction  # type: ignore
             from solders.versioned_message import VersionedMessage  # type: ignore
@@ -196,16 +199,15 @@ def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
             tx.partial_sign([signer], versioned.recent_blockhash())
             payload = base64.b64encode(bytes(tx)).decode("ascii")
         except ImportError:
-            # solders absent: hand the message to the RPC as-is; with
-            # sigVerify=false and replaceRecentBlockhash=true an unsigned
-            # wire message simulates faithfully for read-only evaluation.
             pass
         sim = rpc.probe(target, "simulateTransaction",
                         [payload, {"encoding": "base64", "sigVerify": False,
                                    "replaceRecentBlockhash": True,
                                    "commitment": "processed"}], timeout=timeout)
         value = ((sim.get("result") or {}).get("value") or {}) if sim["ok"] else {}
-        return _sim_response(target, value, bool(sim["ok"]))
+        if not sim["ok"]:
+            probe_err = str(sim.get("error") or "simulation probe failed")[:180]
+        return _sim_response(target, value, bool(sim["ok"]), probe_err)
     except toolchain.ToolchainMissing:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -215,13 +217,16 @@ def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
                 "passed": False}
 
 
-def _sim_response(target: str, value: dict, ok: bool) -> dict:
+def _sim_response(target: str, value: dict, ok: bool,
+                  probe_err: str | None = None) -> dict:
     logs = value.get("logs") or []
     err = value.get("err")
     clean = bool(ok) and err is None
     return {"chain": "solana", "tool": "ability.solana_sim_tx",
             "endpoint": target, "simulated": True, "clean": clean,
-            "err": err, "units_consumed": value.get("unitsConsumed"),
+            "err": err if err is not None else probe_err,
+            "probe_ok": ok,
+            "units_consumed": value.get("unitsConsumed"),
             "logs": logs, "return_data": value.get("returnData"),
             "accounts_b64": value.get("accounts"),
             "passenger_note": "read-only simulation; no submission path exists here",
