@@ -315,6 +315,13 @@ def healthz() -> dict[str, Any]:
             "public_base_url": SETTINGS.public_base_url,
             "storage": storage.storage_stats(), "skills": len(skills.discoverable()),
             "discoveries": discovery.summary()["total"],
+            "counters": {
+                "targets": len(__import__("app.hivemind", fromlist=["scan"]).scan()[0]),
+                "target_problems": len(__import__("app.hivemind", fromlist=["scan"]).scan()[1]),
+                "memory_records": __import__("app.hivemind", fromlist=["mem_count"]).mem_count(),
+                "board_entries": __import__("app.hivemind", fromlist=["board_count"]).board_count(),
+                "sessions": __import__("app.hivemind", fromlist=["session_count"]).session_count(),
+            },
             "auth": ("none required (bearer optional)" if SETTINGS.allow_anonymous
                  else "bearer required"),
             "anonymous_scope": SETTINGS.anonymous_scope,
