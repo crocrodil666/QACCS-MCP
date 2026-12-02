@@ -1,113 +1,14 @@
-{
-  "record": "lab_plugin_registration",
-  "recorded_at": "2026-12-01",
-  "scope": "QAC Cybersecurity running on a durable public Render host, registered as a plugin in a QAC Lab instance running the Lab's own app.py, and verified by the Lab's own /api/plugins/<id>/verify endpoint",
-  "plugin": {
-    "id": "plugin_qaccs_cyber",
-    "name": "QAC Cybersecurity",
-    "url": "https://qaccs-mcp.onrender.com/mcp",
-    "tools_expected": 114,
-    "public": true,
-    "token_env": "QACCS_TOKEN (read server-side by the Lab; never returned by /api/plugins)",
-    "tor_wallet": "TOR1os3f7vcw4n3clhd2twdf6rbffvsjxofuonion"
-  },
-  "live_server": {
-    "base_url": "https://qaccs-mcp.onrender.com",
-    "transport": "streamable-http (POST /mcp), uvicorn app.http_server:app from the repo Dockerfile",
-    "render": {
-      "service_id": "srv-dc7kc515efls739u70rg",
-      "owner_id": "tea-dc73d517lnhs73bk3jeg",
-      "type": "web_service",
-      "runtime": "docker",
-      "plan": "starter",
-      "region": "oregon",
-      "health_check_path": "/healthz",
-      "auto_deploy": "yes (on commit)",
-      "disk": "qaccs-data, 1 GB, mounted at /var/data",
-      "repo": "https://github.com/crocrodil666/QACCS-MCP (public)",
-      "branch": "main"
-    },
-    "env": {
-      "PRODUCTION_MODE": "true",
-      "MCP_AUTH_TOKEN": "set (value withheld; not committed)",
-      "MCP_ALLOW_ANONYMOUS": "false",
-      "PORT": "8000",
-      "DATA_DIR": "/var/data",
-      "PUBLIC_BASE_URL": "https://qaccs-mcp.onrender.com",
-      "VENICE_API_KEY": "set in the Render environment only (value withheld)",
-      "QACCS_LAB_CHARTER": "unset - the built-in role directives are active"
-    },
-    "healthz": {
-      "status": 200,
-      "ok": true,
-      "mode": "production",
-      "auth": "bearer required",
-      "tools": 114,
-      "version": "1.1.0",
-      "public_base_url": "https://qaccs-mcp.onrender.com",
-      "config_problems": [],
-      "models": {
-        "provider": "Venice.ai",
-        "proposer": "glm-5-3-flash-uncensored",
-        "critic": "deepseek-v4-1-flash-1017-uncensored",
-        "captain": "glm-5-3-flash-uncensored",
-        "api_key_configured": true,
-        "live_calls_enabled": true,
-        "substitution": "none - model IDs are passed through verbatim"
-      },
-      "doctrine": {
-        "version": "2.0.0",
-        "cycles_verified": 20,
-        "abilities": 20,
-        "crypto_cycles": 20
-      }
-    },
-    "anonymous_tools_list": 401,
-    "bearer_tools_list": {
-      "status": 200,
-      "tools": 114
-    },
-    "initialize": {
-      "status": 200,
-      "protocolVersion": "2025-06-18",
-      "serverInfo": {"name": "qaccs-mcp", "version": "1.1.0"},
-      "session_header": "qaccs-stateless"
-    },
-    "tool_call": {
-      "name": "crypto_experiment_suite",
-      "status": 200,
-      "isError": false,
-      "summary": "20/20 cryptographic cycles passed their stated hypothesis"
-    }
-  },
-  "lab_instance": {
-    "base_url": "http://127.0.0.1:8050",
-    "how": "gunicorn wrap:app --workers 1 --threads 8, where wrap.py imports the Lab's unmodified app.py and injects the plugin record into PLUGINS, PLUGIN_ORDER and DISCOVERIES",
-    "pointed_at": "https://qaccs-mcp.onrender.com (QACCS_URL / QACCS_TOKEN in the Lab environment)"
-  },
-  "verify": {
-    "endpoint": "POST /api/plugins/plugin_qaccs_cyber/verify",
-    "ok": true,
-    "url": "https://qaccs-mcp.onrender.com/mcp",
-    "tools": 114,
-    "expected_tools": 114,
-    "elapsed_s": 0.25,
-    "checks": [
-      {"name": "MCP handshake", "ok": true, "detail": "tools=114 in 0.2s"},
-      {"name": "Tool count", "ok": true, "detail": "114 live / 114 expected"},
-      {"name": "One public discovery", "ok": true, "detail": "disc_qaccs_cyber - QAC Cybersecurity passes 20/20 doctrine cycles and 20/20 cryptographic cycles"}
-    ],
-    "public_discovery_count": 1
-  },
-  "source": {
-    "github": "https://github.com/crocrodil666/QACCS-MCP",
-    "branch": "main",
-    "visibility": "public"
-  },
-  "not_verified": [
-    "VENICE_API_KEY on Render is the same key that was pasted into chat earlier; rotate it, then update the Render env var and the local .env. Nothing else in this record depends on it.",
-    "The hosted Lab (https://qacc-chatbox.onrender.com) returned 503/429, so the plugin was registered and verified in a local instance of the Lab's own app.py, not in that hosted deployment.",
-    "No live Venice completion was issued through the MCP surface after the Render deploy; tools/list, healthz and crypto_experiment_suite are deterministic and were exercised for real.",
-    "QACCS_LAB_CHARTER is unset on the live service, so the shipped role directives are what the models receive."
-  ]
+﻿{
+  "verified_at": "2026-12-02T02:30:00Z",
+  "commit": "3c30f76",
+  "render_service": "srv-dc7kc515efls739u70rg",
+  "url": "https://qaccs-mcp.onrender.com",
+  "deploy_status": "live",
+  "image_local": {"tag": "qaccs-mcp:1.3.0", "size_gb": 1.33, "budget_gb": 3.5, "non_root_uid": 10002},
+  "healthz": {"version": "1.3.0", "tools": 141, "mode": "production", "auth": "bearer required", "anonymous_tools_list": 401, "config_problems": [], "charter_check_ok": true, "charter_phases": ["P0", "P1", "P2", "P3", "P4"], "corpus_patterns": 65, "toolchain_present": 18, "toolchain_missing": [], "abilities_ready": 10, "abilities_blocked": 0},
+  "bearer_tools_list": 141,
+  "live_tool_call": {"tool": "cybernetics.corpus_fingerprint", "ok": true, "hit": "config_getter via 0x79502c55"},
+  "lab": {"instance": "local Lab app.py on :8050 via wrap", "plugin_id": "plugin_qaccs_cyber", "name": "QAC Cybersecurity 1.3.0 (Execution Toolchain)", "token_env": "QACCS_TOKEN", "verify": {"ok": true, "tools": "141/141", "mcp_handshake": "PASS", "tool_count": "PASS", "one_public_discovery": "PASS"}, "install": {"ok": true, "downloads": 1, "paid_tor": 0.017, "wallet": "TOR1os3f7vcw4n3clhd2twdf6rbffvsjxofuonion"}},
+  "prior_listing_withdrawn": {"reason": "withdrawn during QACC build replacement", "audit_preserved": true},
+  "tests": "162 passed, 5 skipped"
 }
