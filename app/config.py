@@ -87,6 +87,8 @@ class Settings:
     evm_private_key_path: str = os.environ.get("EVM_PRIVATE_KEY_PATH", "").strip()
     solana_rpc_url: str = os.environ.get("SOLANA_RPC_URL", "").strip()
     evm_rpc_url: str = os.environ.get("EVM_RPC_URL", "").strip()
+    base_rpc_url: str = os.environ.get("BASE_RPC_URL", "").strip()
+    arb_rpc_url: str = os.environ.get("ARB_RPC_URL", "").strip()
     # Read-only by default. A broadcast needs both an explicit `broadcast: true`
     # argument on the call and this operator switch turned on, and it is confined
     # to a loopback fork unless the operator lifts that restriction too.
