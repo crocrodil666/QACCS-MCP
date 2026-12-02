@@ -72,7 +72,8 @@ def _methods_of(payload: Any) -> set[str]:
     return methods
 
 
-def _auth_ok(request: Request, methods: set[str] | None = None) -> tuple[bool, str]:
+def _auth_ok(request: Request, methods: set[str] | None = None,
+             stream: bool = False) -> tuple[bool, str]:
     token = SETTINGS.mcp_auth_token
     if not token:
         if SETTINGS.production_mode:
@@ -89,8 +90,13 @@ def _auth_ok(request: Request, methods: set[str] | None = None) -> tuple[bool, s
         return True, "anonymous (allowed for marketplace compatibility)"
     # Explicit MCP_ALLOW_ANONYMOUS=true under PRODUCTION_MODE: discovery only, so
     # the Lab can read the tool list without a token. Execution stays locked.
-    if SETTINGS.allow_anonymous and methods and methods <= _ANONYMOUS_METHODS:
-        return True, "anonymous (discovery only)"
+    if SETTINGS.allow_anonymous and SETTINGS.auth_enforced:
+        if stream:
+            # The marketplace probe opens the SSE endpoint first; it carries a
+            # heartbeat and no data, so it can answer anonymously.
+            return True, "anonymous (discovery stream)"
+        if methods and methods <= _ANONYMOUS_METHODS:
+            return True, "anonymous (discovery only)"
     return False, "missing or invalid bearer token"
 
 
@@ -191,9 +197,11 @@ async def mcp_post(request: Request) -> JSONResponse:
 
 @app.get("/mcp")
 async def mcp_sse(request: Request):
-    ok, reason = _auth_ok(request)
+    ok, reason = _auth_ok(request, stream=True)
     if not ok:
-        return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401)
+        return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401,
+                            headers={"WWW-Authenticate": "Bearer",
+                                     "Access-Control-Allow-Origin": "*"})
 
     async def stream():
         yield ": qaccs-mcp streamable http; POST JSON-RPC to this endpoint\n\n"

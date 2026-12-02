@@ -201,6 +201,31 @@ def test_anonymous_opt_out_locks_discovery_too(monkeypatch) -> None:
     assert http_server.SETTINGS.anonymous_scope == "none"
 
 
+def _request(headers: dict[str, str] | None = None):
+    """A minimal ASGI request so the auth gate can be tested without streaming."""
+    from starlette.requests import Request
+
+    raw = [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()]
+    return Request({"type": "http", "http_version": "1.1", "method": "GET",
+                    "scheme": "http", "path": "/mcp", "raw_path": b"/mcp",
+                    "query_string": b"", "headers": raw,
+                    "client": ("127.0.0.1", 1234), "server": ("testserver", 80)})
+
+
+def test_sse_probe_answers_anonymously_only_with_the_opt_in(monkeypatch) -> None:
+    http_server = _locked(monkeypatch, allow_anonymous=True)
+    # The marketplace probe opens GET /mcp first; that must not 401.
+    assert http_server._auth_ok(_request(), stream=True) == (True, "anonymous (discovery stream)")
+    # ... while a POST asking to execute stays locked.
+    assert http_server._auth_ok(_request(), {"tools/call"})[0] is False
+    assert http_server._auth_ok(_request({"Authorization": "Bearer t0ken"}),
+                                stream=True) == (True, "bearer")
+
+    monkeypatch.setattr(http_server, "SETTINGS",
+                        dataclasses.replace(http_server.SETTINGS, allow_anonymous=False))
+    assert http_server._auth_ok(_request(), stream=True)[0] is False
+
+
 def test_healthz_reports_the_anonymous_scope(monkeypatch) -> None:
     http_server = _locked(monkeypatch, allow_anonymous=True)
     body = http_server.healthz()
