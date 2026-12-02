@@ -168,6 +168,58 @@ def solana_sign_tx(to: str = "", lamports: int = 1000, kind: str = "transfer",
     return result
 
 
+@ability("ability.solana_sim_tx", "Simulate a raw Solana message", 45,
+         requires=("solana-test-validator",), chain="solana")
+def solana_sim_tx(message_b64: str = "", endpoint: str = "", seed: str = "",
+                  broadcast: bool = False, timeout: int = 60) -> dict[str, Any]:
+    """Deserialize a base64 wire message, (optionally) sign it, and simulate it.
+
+    Pure evaluation primitive for bespoke program instructions on a fork:
+    ``simulateTransaction`` only - nothing is ever broadcast here, the
+    ``broadcast`` argument is accepted for interface parity with
+    :func:`solana_sign_tx` but ignored, keeping this tool strictly read-only.
+    Unsigned messages are accepted: the simulation runs with ``sigVerify``
+    false and ``replaceRecentBlockhash`` true, so fee payer derivability and
+    freshness stay honest while no key material is involved.
+    """
+    try:
+        from solders.transaction import Transaction  # type: ignore
+        from solders.versioned_message import VersionedMessage  # type: ignore
+    except ImportError as exc:  # pragma: no cover
+        raise toolchain.ToolchainMissing(
+            "python package solders is required for Solana simulation") from exc
+    import binascii
+    target = _resolve("solana", endpoint)
+    raw = base64.b64decode(message_b64)
+    try:
+        versioned = VersionedMessage.deserialize(raw)
+    except Exception as exc:
+        raise ValueError(f"cannot deserialize message: {exc}") from exc
+    key = keyring.load_solana(seed)
+    signer = key["keypair"]
+    tx = Transaction([signer.pubkey()], versioned)
+    # sign without touching the embedded blockhash contents; replaced at sim
+    tx.partial_sign([signer], versioned.recent_blockhash())
+    payload = base64.b64encode(bytes(tx)).decode("ascii")
+    sim = rpc.probe(target, "simulateTransaction",
+                    [payload, {"encoding": "base64", "sigVerify": False,
+                               "replaceRecentBlockhash": True,
+                               "commitment": "processed"}], timeout=timeout)
+    value = ((sim.get("result") or {}).get("value") or {}) if sim["ok"] else {}
+    logs = value.get("logs") or []
+    err = value.get("err")
+    clean = bool(sim["ok"]) and err is None
+    return {
+        "chain": "solana", "tool": "ability.solana_sim_tx", "endpoint": target,
+        "simulated": True, "clean": clean, "err": err,
+        "units_consumed": value.get("unitsConsumed"),
+        "logs": logs, "return_data": value.get("returnData"),
+        "accounts_b64": value.get("accounts"),
+        "passenger_note": "read-only simulation; no submission path exists here",
+        "passed": clean,
+    }
+
+
 def _send_solana(target: str, payload: str, pubkey: str, before: int | None,
                  timeout: int, signature_hint: str = "") -> dict[str, Any]:
     # Unseen check: if the RPC already knows this signature, never send it again.
