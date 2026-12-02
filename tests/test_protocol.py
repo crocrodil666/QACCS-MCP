@@ -166,25 +166,34 @@ def test_production_mode_opens_discovery_only(monkeypatch) -> None:
                                      "params": {"protocolVersion": "2025-06-18"}})
     assert init.status_code == 200
 
-    # Execution never opens: the Lab probe gets the catalogue, not the tools.
-    call = client.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                                     "params": {"name": "ping", "arguments": {}}})
-    assert call.status_code == 401
-    assert call.headers["www-authenticate"] == "Bearer"
+    # The Lab's handshake is a read-only tools/call (legacy name, then ping).
+    for rid, name in ((3, "getHealth"), (4, "ping"), (5, "get_server_info")):
+        probe = client.post("/mcp", json={"jsonrpc": "2.0", "id": rid, "method": "tools/call",
+                                          "params": {"name": name, "arguments": {}}})
+        assert probe.status_code == 200, name
+        assert probe.json()["result"]["isError"] is False, name
+
+    # Execution never opens, and there is no ambiguity about which side of the line.
+    for rid, name in ((6, "ability.evm_sign_tx"), (7, "rule_py_eval"), (8, "inspect_local_file")):
+        call = client.post("/mcp", json={"jsonrpc": "2.0", "id": rid, "method": "tools/call",
+                                         "params": {"name": name, "arguments": {}}})
+        assert call.status_code == 401, name
+        assert call.headers["www-authenticate"] == "Bearer"
 
     # A batch that mixes discovery with execution is refused as a whole.
     batch = client.post("/mcp", json=[
-        {"jsonrpc": "2.0", "id": 4, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
-         "params": {"name": "ping", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 9, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 10, "method": "tools/call",
+         "params": {"name": "ability.evm_sign_tx", "arguments": {}}},
     ])
     assert batch.status_code == 401
 
     authorised = client.post("/mcp", headers={"Authorization": "Bearer t0ken"},
-                             json={"jsonrpc": "2.0", "id": 6, "method": "tools/call",
-                                   "params": {"name": "ping", "arguments": {}}})
+                             json={"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+                                   "params": {"name": "inspect_local_file", "arguments": {}}})
     assert authorised.status_code == 200
-    assert authorised.json()["result"]["isError"] is False
+    # Locked, but the tool itself still runs and reports its own validation error.
+    assert "missing required argument" in authorised.json()["result"]["structuredContent"]["summary"]
 
 
 def test_anonymous_opt_out_locks_discovery_too(monkeypatch) -> None:
@@ -216,14 +225,16 @@ def test_sse_probe_answers_anonymously_only_with_the_opt_in(monkeypatch) -> None
     http_server = _locked(monkeypatch, allow_anonymous=True)
     # The marketplace probe opens GET /mcp first; that must not 401.
     assert http_server._auth_ok(_request(), stream=True) == (True, "anonymous (discovery stream)")
-    # ... while a POST asking to execute stays locked.
-    assert http_server._auth_ok(_request(), {"tools/call"})[0] is False
+    # ... while a POST that is not discovery stays locked.
+    assert http_server._auth_ok(_request(), discovery=False)[0] is False
+    assert http_server._auth_ok(_request(), discovery=True) == (True, "anonymous (discovery only)")
     assert http_server._auth_ok(_request({"Authorization": "Bearer t0ken"}),
                                 stream=True) == (True, "bearer")
 
     monkeypatch.setattr(http_server, "SETTINGS",
                         dataclasses.replace(http_server.SETTINGS, allow_anonymous=False))
     assert http_server._auth_ok(_request(), stream=True)[0] is False
+    assert http_server._auth_ok(_request(), discovery=True)[0] is False
 
 
 def test_healthz_reports_the_anonymous_scope(monkeypatch) -> None:

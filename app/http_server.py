@@ -49,9 +49,50 @@ _ANONYMOUS_METHODS = frozenset({
     "tools/list",
     "resources/list",
     "prompts/list",
+    "logging/setLevel",
     "notifications/initialized",
     "notifications/cancelled",
 })
+
+# Read-only tools the marketplace may call without a token. The Lab's handshake is
+# literally a tools/call (legacy names first, then ping), so denying every
+# tools/call reads as "unauthorized" even though tools/list already answered.
+_ANONYMOUS_TOOLS = frozenset({
+    "ping",
+    "gethealth",
+    "health",
+    "get_health",
+    "getserverinfo",
+    "get_server_info",
+    "getdoctrine",
+    "get_doctrine",
+    "capability_report",
+})
+
+
+def _anonymous_discovery(payload: Any) -> bool:
+    """True when *every* item in the request is read-only discovery.
+
+    A batch that mixes discovery with execution is refused as a whole, and an
+    unparseable body is never discovery.
+    """
+    items = payload if isinstance(payload, list) else [payload]
+    if not items:
+        return False
+    for item in items:
+        if not isinstance(item, dict):
+            return False
+        method = item.get("method")
+        if isinstance(method, str) and method in _ANONYMOUS_METHODS:
+            continue
+        if method == "tools/call":
+            params = item.get("params")
+            name = params.get("name", "") if isinstance(params, dict) else ""
+            if isinstance(name, str) and name.strip().lower() in _ANONYMOUS_TOOLS:
+                continue
+        return False
+    return True
+
 
 
 @app.on_event("startup")
@@ -118,7 +159,7 @@ def _note_rejection(methods: set[str], raw: bytes) -> None:
         pass
 
 
-def _auth_ok(request: Request, methods: set[str] | None = None,
+def _auth_ok(request: Request, discovery: bool = False,
              stream: bool = False) -> tuple[bool, str]:
     token = SETTINGS.mcp_auth_token
     if not token:
@@ -141,7 +182,7 @@ def _auth_ok(request: Request, methods: set[str] | None = None,
             # The marketplace probe opens the SSE endpoint first; it carries a
             # heartbeat and no data, so it can answer anonymously.
             return True, "anonymous (discovery stream)"
-        if methods and methods <= _ANONYMOUS_METHODS:
+        if discovery:
             return True, "anonymous (discovery only)"
     return False, "missing or invalid bearer token"
 
@@ -213,7 +254,7 @@ async def mcp_post(request: Request) -> JSONResponse:
         # discovery requests (the Lab probe) while tools/call stays locked.
         raw = await request.body()
         body = _parse_payload(raw)
-        ok, reason = _auth_ok(request, _methods_of(body))
+        ok, reason = _auth_ok(request, _anonymous_discovery(body))
         if not ok:
             _note_rejection(_methods_of(body), raw)
             return JSONResponse(_error(None, -32001, "unauthorized", reason), status_code=401,
