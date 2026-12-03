@@ -192,10 +192,17 @@ def _load_pools(ctx: dict) -> None:
     """Cached recon load feeding every later cycle through the blackboard."""
     if ctx["board"].get("loaded"):
         return
-    got = sol_rpc(ctx["rpc"], "getProgramAccounts",
-                  [ctx["target"], {"encoding": "base64",
-                   "filters": [{"memcmp": {"offset": 0, "bytes": "ES78ZeanFtP"}}]}],
+    flt = (ctx.get("filter") or "").strip()
+    cfg = {"encoding": "base64"}
+    if flt:
+        cfg["filters"] = [{"memcmp": {"offset": 0, "bytes": flt}}]
+    got = sol_rpc(ctx["rpc"], "getProgramAccounts", [ctx["target"], cfg],
                   timeout=8.0, ttl=45.0)
+    if flt and not got:
+        # A target registered without the right PREFIX should still recon:
+        # fall back to the unfiltered universe instead of reporting zero pools.
+        got = sol_rpc(ctx["rpc"], "getProgramAccounts",
+                      [ctx["target"], {"encoding": "base64"}], timeout=8.0, ttl=45.0)
     heads = [{"pub": r["pubkey"],
               "d": base64.b64decode(r["account"]["data"][0])} for r in got[:SAMPLE]]
     slot = sol_rpc(ctx["rpc"], "getSlot", [], timeout=6.0)
@@ -368,13 +375,25 @@ PACKS = {"poolstat": lambda: [
 
 def mission_run(target: str, pack: str = "poolstat", chain: str = "solana",
                 rpc_url: str = "", max_wall: float = DEFAULT_WALL,
-                workers: int = DEFAULT_WORKERS) -> dict:
+                workers: int = DEFAULT_WORKERS, filter: str = "") -> dict:
     """Execute one enforced mission. Always returns a complete dossier."""
     if pack not in PACKS:
         raise ValueError(f"unknown pack '{pack}'; have {sorted(PACKS)}")
     ep = (rpc_url or "https://api.mainnet-beta.solana.com").rstrip("/")
+    if not filter:
+        # Inherit the discriminator from the target registry so a mission does
+        # not need the caller to repeat it (and still works when it is absent).
+        try:
+            from . import hivemind
+            rows, _ = hivemind.scan()
+            for row in rows.values():
+                if str(row.get("program", "")) == target:
+                    filter = str(row.get("filter", "") or "")
+                    break
+        except Exception:
+            filter = ""
     specs = list(enumerate(PACKS[pack]()))
-    ctx = {"target": target, "rpc": ep, "chain": chain, "board": {}}
+    ctx = {"target": target, "rpc": ep, "chain": chain, "filter": filter, "board": {}}
     t0 = time.monotonic()
     wall_deadline = t0 + max(2.0, float(max_wall))
     rows: list = []

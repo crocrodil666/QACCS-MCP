@@ -22,14 +22,14 @@ def _call(fn, **kwargs: Any) -> dict[str, Any]:
       tags=("mission", "workflow", "enforcement"))
 def mission_run(target: str = "", pack: str = "poolstat", chain: str = "solana",
                 rpc_url: str = "", max_wall_s: float = missions.DEFAULT_WALL,
-                workers: int = missions.DEFAULT_WORKERS) -> dict[str, Any]:
+                workers: int = missions.DEFAULT_WORKERS, filter: str = "") -> dict[str, Any]:
     if not target:
         return env("mission_run needs target=<program or contract address>",
                    {"ran": False}, ok=False,
                    warnings=["no target supplied"])
     dossier = missions.mission_run(target=target, pack=pack, chain=chain,
                                    rpc_url=rpc_url, max_wall=max_wall_s,
-                                   workers=workers)
+                                   workers=workers, filter=filter)
     return env(_summarise(dossier), dossier, ok=bool(dossier["passed"]))
 
 
