@@ -281,6 +281,46 @@ async def mcp_post(request: Request) -> JSONResponse:
     return JSONResponse(out if isinstance(body, list) else out[0], headers=headers)
 
 
+from . import drops as drops_store
+
+
+@app.get("/drops")
+async def drops_index() -> dict[str, Any]:
+    rows = drops_store.list_drops(limit=100)
+    return {"ok": True, "count": len(rows), "drops": rows,
+            "note": "bind WWW_QACLAB_DROPS_DIR to www.qaclab.fun/files for CDN"}
+
+
+@app.get("/drops/manifest/{bundle_id}")
+async def drops_manifest(bundle_id: str) -> dict[str, Any]:
+    path = drops_store.drops_dir() / f"{bundle_id}.json"
+    if not path.exists():
+        return {"ok": False, "error": "manifest not found"}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"manifest unparsable: {exc}"}
+
+
+@app.get("/drops/view/{file_path:path}")
+async def drops_view(file_path: str) -> Any:
+    """Serve a single artifact inline (safe: traversal-guarded)."""
+    if ".." in file_path or file_path.startswith("/"):
+        return {"ok": False, "error": "bad path"}
+    target = (drops_store.drops_dir() / file_path).resolve()
+    if not str(target).startswith(str(drops_store.drops_dir().resolve())):
+        return {"ok": False, "error": "outside drops root"}
+    if not target.exists() or not target.is_file():
+        return {"ok": False, "error": "not found"}
+    suffix = target.suffix.lower()
+    media = {".json": "application/json", ".md": "text/markdown",
+             ".txt": "text/plain", ".csv": "text/csv",
+             ".html": "text/html", ".svg": "image/svg+xml"}
+    from fastapi.responses import Response
+    return Response(content=target.read_bytes(),
+                    media_type=media.get(suffix, "application/octet-stream"))
+
+
 @app.get("/mcp")
 async def mcp_sse(request: Request):
     ok, reason = _auth_ok(request, stream=True)

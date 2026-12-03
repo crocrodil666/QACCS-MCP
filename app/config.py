@@ -89,6 +89,7 @@ class Settings:
     evm_rpc_url: str = os.environ.get("EVM_RPC_URL", "").strip()
     base_rpc_url: str = os.environ.get("BASE_RPC_URL", "").strip()
     arb_rpc_url: str = os.environ.get("ARB_RPC_URL", "").strip()
+    www_drops_dir: str = os.environ.get("WWW_QACLAB_DROPS_DIR", "").strip()
     # Read-only by default. A broadcast needs both an explicit `broadcast: true`
     # argument on the call and this operator switch turned on, and it is confined
     # to a loopback fork unless the operator lifts that restriction too.
