@@ -258,20 +258,36 @@ def _offline_steps(objective: str) -> list[dict[str, Any]]:
 
 
 def _validate_steps(steps: list[dict[str, Any]]) -> list[str]:
-    """Reject a proposed plan whose tools or arguments do not exist. Never guess."""
+    """Reject a proposed plan whose tools do not exist. Never guess a tool."""
     tb = toolbelt()
     problems: list[str] = []
     for step in steps:
         name = str(step.get("tool", ""))
-        meta = tb.tools.get(name)
-        if meta is None:
+        if tb.tools.get(name) is None:
             problems.append(f"unknown tool {name!r}")
-            continue
-        allowed = set(inspect.signature(meta["fn"]).parameters)
-        bad = sorted(k for k in (step.get("args") or {}) if k not in allowed)
-        if bad:
-            problems.append(f"{name} has no argument(s) {bad}")
     return problems
+
+
+def _sanitize_steps(steps: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+    """Drop arguments a tool signature does not take instead of killing the plan.
+
+    A model that names a valid tool but one extra kwarg used to send the whole
+    plan to the fixed fallback. Unknown keys are now stripped and reported.
+    """
+    tb = toolbelt()
+    clean, dropped = [], []
+    for step in steps:
+        name = str(step.get("tool", ""))
+        meta = tb.tools.get(name)
+        args = dict(step.get("args") or {})
+        if meta is not None:
+            allowed = set(inspect.signature(meta["fn"]).parameters)
+            bad = sorted(k for k in args if k not in allowed)
+            if bad:
+                dropped.append(f"{name}: {bad}")
+                args = {k: v for k, v in args.items() if k in allowed}
+        clean.append({"tool": name, "args": args})
+    return clean, dropped
 
 
 def plan(objective: str, context: str = "") -> dict[str, Any]:
@@ -291,9 +307,11 @@ def plan(objective: str, context: str = "") -> dict[str, Any]:
                 text = reply["text"]
                 parsed = json.loads(text[text.find("{"):text.rfind("}") + 1])
                 steps = parsed.get("steps") or []
+                steps, dropped = _sanitize_steps(steps)
                 problems = _validate_steps(steps)
                 if steps and not problems:
                     return {"source": "model", "model": reply.get("model"), "steps": steps,
+                            "dropped_args": dropped,
                             "rationale": parsed.get("rationale", ""), "objective": objective}
                 return {"source": "fallback",
                         "reason": f"model plan rejected: {problems[:3]}",
