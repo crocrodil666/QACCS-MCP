@@ -1,0 +1,54 @@
+# New-Gen Abilities Manifest (v1.4.0)
+
+Capability extensions the captain auto-discovers through tools/list. Each represents a composable execution surface. Cross-cutting: every one defaults to read-only on mainnet and fork-only on mainnet state.
+
+- **`q.ng.sandwich.scope`** — Scan mempool for MEV sandwich opportunities on target pair.
+- **`q.ng.liquidation.sniper`** — Arm trigger for lending-pool liquidation under-collateral event.
+- **`q.ng.oracle.divergence`** — Compare two oracles for price divergence, alert >50bps.
+- **`q.ng.bridge.watch`** — Monitor bridge queue drain/lag; trigger when anomalous.
+- **`q.ng.airdrop.eligibility`** — Check if wallet qualifies for any current airdrop.
+- **`q.ng.diff.bytecode`** — Bytecode-diff two deployed contracts of same ABI family.
+- **`q.ng.proxy.trace`** — Map proxy storage slots to impl state, EIP-1967 aware.
+- **`q.ng.slot.map`** — Dump storage slots and infer struct layouts heuristically.
+- **`q.ng.event.correlate`** — Finger-print event emissions to identify live bots.
+- **`q.ng.upgrade.timer`** — Detect timelock expiry countdowns on owner-gated calls.
+- **`q.ng.flash.compound`** — Auto-compose multi-hop flash: Aave/Balancer/UniV3 cascade.
+- **`q.ng.multicall.forge`** — Build multicall wrapper for N target calls atomically.
+- **`q.ng.position.build`** — Generate Solidity for V3 LP position with exact tick band.
+- **`q.ng.sig.bruteforce`** — Brute-force 4-byte selector collisions for unknown ABI.
+- **`q.ng.method.extractor`** — Pull signatures from verified source or raw bytecode.
+- **`q.ng.chain.snapshot`** — Parallel snapshot of any chain's TVL top-20 + oracles.
+- **`q.ng.block.explore`** — Human-readable tx decode from raw calldata any EVM.
+- **`q.ng.bridge.route`** — Find optimal bridge path for X tokens between chains.
+- **`q.ng.wrapped.baseline`** — Track native→wrapped ratio drift (WBNB/BNB, WETH/ETH).
+- **`q.ng.pattern.harvest`** — Mine DeFiHackLabs for pattern-match reuse on new targets.
+- **`q.ng.trap.generate`** — Author N adversarial near-misses for any detector rule.
+- **`q.ng.feedback.fold`** — Feed critic output back into proposer as constraints.
+- **`q.ng.chaos.inject`** — Inject randomized tx stream into fork to fuzz guards.
+- **`q.ng.diff.verifier`** — Cross-diff two same-signature solvers for semantics.
+- **`q.ng.band.tuner`** — Iteratively tune LP tick-band width vs in-pool depth.
+- **`q.ng.fee.optimizer`** — Optimal flash-provider selection for given token+chain.
+- **`q.ng.kinematic.calibrator`** — Calibrate flash size vs in-pool depth for phantom yield.
+- **`q.ng.gas.forecaster`** — Predict gas of complex call via pre-sim on fork.
+- **`q.ng.slip.bounder`** — Bound slippage for a known-size swap using live reserves.
+- **`q.ng.perm.graph`** — Render full permission graph of target: who can call what.
+- **`q.ng.paused.detect`** — Find paused() toggles and their state-change log entries.
+- **`q.ng.immutable.dump`** — List immutables extracted from init code at creation slot.
+- **`q.ng.upgradable.risk`** — Score proxy upgradeability risk from transparent/UUPS/beacon.
+- **`q.ng.decay.model`** — Estimate veToken decay curve and upcoming vote-power cliffs.
+- **`q.ng.cron.arb`** — Schedule periodic arbitrage sweeps on spec.
+- **`q.ng.price.follow`** — Stream a token's price and alert threshold crossings.
+- **`q.ng.alert.pipe`** — Pipe alerts to Telegram/Discord/email via webhook template.
+- **`q.ng.change.notifier`** — Notify when target contract state changes beyond a delta.
+- **`q.ng.qrng.seeder`** — Seed experiment randomness from Cirq-built QRNG (bell pair).
+- **`q.ng.superpose.options`** — Superpose attack paths and measure via amplitude encode.
+- **`q.ng.entangle.pair`** — Entangle two target contracts' state and test simultaneity.
+- **`q.ng.teleport.values`** — Teleport a chosen state vector via BB84-style measurement.
+- **`q.ng.quantum.oracle`** — Grover-oracle speedup hint for bounded NP target.
+- **`q.ng.self.introspect`** — Introspect own tool usage patterns, suggest optimizations.
+- **`q.ng.branch.explore`** — Explore alternative chain-of-thought by injecting hypotheticals.
+- **`q.ng.review.revise`** — Auto-review own previous outputs for correctness/safety.
+- **`q.ng.concept.distill`** — Distill lesson from a cycle into an installable skill.
+- **`q.ng.metric.healthcheck`** — Metrics healthcheck: run n-metrics and alert anomalies.
+- **`q.ng.wallet.audit`** — Continuous audit of operator wallet's inbound/outbound flow.
+- **`q.ng.frontline.debrief`** — Post-cycle debrief: what held, what broke, what to patch.
