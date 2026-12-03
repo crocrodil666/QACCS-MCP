@@ -25,11 +25,10 @@ EXT = {
     4: "mint_close_authority",
     6: "confidential_transfer_mint",
     9: "non_transferable",
-    12: "interest_bearing",
-    14: "permanent_delegate",
-    18: "transfer_hook",
+    12: "permanent_delegate",  # confirmed on-chain 2026-12-03
+    14: "transfer_hook",       # label unverified
+    18: "metadata_pointer",    # label unverified
     19: "transfer_hook_account",
-    22: "metadata_pointer",
     23: "token_metadata",
 }
 
@@ -59,12 +58,12 @@ def parse(raw: bytes) -> dict[str, Any]:
         name = EXT.get(etype, f"unknown_{etype}")
         found.add(etype)
         item: dict[str, Any] = {"type": name, "len": elen}
-        if etype == 14 and len(data) >= 32:
+        if etype == 12 and len(data) >= 32:
             item["delegate"] = _b58(data[:32])
-        elif etype == 18 and len(data) >= 64:
+        elif etype == 14 and len(data) >= 64:
             item["authority"] = _b58(data[:32])
             item["program"] = _b58(data[32:64])
-        elif etype == 22 and len(data) >= 64:
+        elif etype == 18 and len(data) >= 64:
             item["authority"] = _b58(data[:32])
             item["metadata_address"] = _b58(data[32:64])
         elif etype == 1 and len(data) >= 108:
@@ -74,12 +73,12 @@ def parse(raw: bytes) -> dict[str, Any]:
 
     return {
         "extensions": out,
-        "has_hook": 18 in found,
-        "has_permanent_delegate": 14 in found,
+        "has_hook": 14 in found,
+        "has_permanent_delegate": 12 in found,
         "has_transfer_fee": 1 in found,
-        "has_metadata_pointer": 22 in found,
-        "gating_capable": 18 in found,
-        "clawback_capable": 14 in found,
+        "has_metadata_pointer": 18 in found,
+        "gating_capable": 14 in found,
+        "clawback_capable": 12 in found,
         "fee_bps_max": max([o.get("newer_bps", 0) for o in out] or [0]),
     }
 

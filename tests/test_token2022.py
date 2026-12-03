@@ -13,7 +13,7 @@ def _mint_buf(exts: list[tuple[int, bytes]]) -> bytes:
 
 def test_parses_hook_and_delegate():
     hook = b"\x11" * 32 + b"\x22" * 32
-    out = token2022.parse(_mint_buf([(18, hook), (14, b"\x33" * 32)]))
+    out = token2022.parse(_mint_buf([(14, hook), (12, b"\x33" * 32)]))
     assert out["has_hook"] and out["has_permanent_delegate"]
     assert out["gating_capable"] and out["clawback_capable"]
     assert not out["has_transfer_fee"]
@@ -29,7 +29,7 @@ def test_fee_bps_read_and_max():
 
 
 def test_metadata_pointer():
-    out = token2022.parse(_mint_buf([(22, b"\x44" * 64)]))
+    out = token2022.parse(_mint_buf([(18, b"\x44" * 64)]))
     assert out["has_metadata_pointer"]
 
 
