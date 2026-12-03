@@ -204,7 +204,11 @@ def _load_pools(ctx: dict) -> None:
         got = sol_rpc(ctx["rpc"], "getProgramAccounts",
                       [ctx["target"], {"encoding": "base64"}], timeout=8.0, ttl=45.0)
     heads = [{"pub": r["pubkey"],
-              "d": base64.b64decode(r["account"]["data"][0])} for r in got[:SAMPLE]]
+              "d": base64.b64decode(r["account"]["data"][0])} for r in got]
+    # Config/state accounts carry the pubkeys; a stock 29-byte row cannot even
+    # hold one. Sample the largest first so key resolution has something to read.
+    heads.sort(key=lambda p: -len(p["d"]))
+    heads = heads[:SAMPLE]
     slot = sol_rpc(ctx["rpc"], "getSlot", [], timeout=6.0)
     ctx["board"].update(pools=heads, current_slot=slot, loaded=True,
                         raw_count=len(got))
