@@ -179,6 +179,36 @@ def ability_fork_down(fork_id: str = "") -> dict[str, Any]:
     return _call("ability.fork_down", fork_id=fork_id)
 
 
+@tool("ability.site_headers",
+      "S0 probe: HTTP status plus CSP, server and x-powered-by headers for one host. "
+      "Read-only. Used by the hijack certification run.",
+      tags=("ability", "web", "recon"))
+def ability_site_headers(url: str = "") -> dict[str, Any]:
+    import urllib.error
+    if not url:
+        return env("site_headers needs url=<https://host/>", {"ability": "ability.site_headers"},
+                   ok=False, warnings=["no url"])
+    target = url if url.startswith("http") else f"https://{url}/"
+    req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"}, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r:
+            code, hdrs = r.status, r.headers
+    except urllib.error.HTTPError as e:
+        code, hdrs = e.code, e.headers
+    except Exception as e:
+        return env(f"{target}: DEAD ({type(e).__name__})",
+                   {"ability": "ability.site_headers", "url": target, "http": 0}, ok=False)
+    csp = hdrs.get("content-security-policy") or ""
+    data = {"ability": "ability.site_headers", "url": target, "http": code,
+            "csp": csp, "server": hdrs.get("server") or "",
+            "powered_by": hdrs.get("x-powered-by") or ""}
+    dead = code == 0 or code == 403 or code >= 500
+    verdict = "DEAD" if dead else ("CSP" if csp else "OPEN")
+    data["verdict"] = verdict
+    return env(f"{target}: {code} {verdict} server={data['server'][:24]}",
+               data, ok=not dead)
+
+
 @tool("ability.toolchain", "Report every pinned binary, the version it printed and what is missing.",
       tags=("ability", "execution", "toolchain"))
 def ability_toolchain() -> dict[str, Any]:
