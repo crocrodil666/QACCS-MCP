@@ -179,28 +179,9 @@ def ability_fork_down(fork_id: str = "") -> dict[str, Any]:
     return _call("ability.fork_down", fork_id=fork_id)
 
 
-@tool("ability.token2022_profile",
-      "Read a Token-2022 mint's extension set: transfer hook program, permanent delegate, "
-      "transfer fee bps, metadata pointer. Read-only. Charter 196-215 rows 198/204/205/215.",
-      tags=("ability", "solana", "token2022", "read"))
-def ability_token2022_profile(mint: str = "", rpc_url: str = "") -> dict[str, Any]:
-    from ..abilities import token2022
-    if not mint:
-        return env("token2022_profile needs mint=<address>", {}, ok=False,
-                   warnings=["no mint supplied"])
-    try:
-        data = token2022.profile(mint, rpc_url=rpc_url)
-    except Exception as exc:
-        return env(f"token2022_profile failed: {type(exc).__name__}: {exc}", {"mint": mint},
-                   ok=False)
-    if not data.get("exists"):
-        return env(f"mint {mint[:8]}.. does not exist", data, ok=False)
-    kinds = [e["type"] for e in data.get("extensions", [])]
-    return env(f"token2022 {mint[:8]}..: hook={data.get('has_hook')} "
-               f"delegate={data.get('has_permanent_delegate')} "
-               f"fee_bps={data.get('fee_bps_max')} extensions={len(kinds)}",
-               data, ok=bool(kinds))
-
+@tool("ability.toolchain", "Report every pinned binary, the version it printed and what is missing.",
+      tags=("ability", "execution", "toolchain"))
+def ability_toolchain() -> dict[str, Any]:
     report = toolchain.versions()
     rows = abilities.catalog()
     blocked = [row["id"] for row in rows if abilities.missing(row["id"])]
@@ -210,3 +191,28 @@ def ability_token2022_profile(mint: str = "", rpc_url: str = "") -> dict[str, An
                 "abilities_ready": [row["id"] for row in rows if row["id"] not in blocked],
                 "abilities_blocked": blocked},
                ok=not report["missing"])
+
+
+@tool("ability.token2022_profile",
+      "Read a Token-2022 mint's extension set: transfer hook program, permanent delegate, "
+      "transfer fee bps, metadata pointer. Read-only. Charter 196-215 rows 198/204/205/215.",
+      tags=("ability", "solana", "token2022", "read"))
+def ability_token2022_profile(mint: str = "", rpc_url: str = "") -> dict[str, Any]:
+    from ..abilities import token2022
+    if not mint:
+        return env("token2022_profile needs mint=<address>",
+                   {"ability": "ability.token2022_profile"}, ok=False,
+                   warnings=["no mint supplied"])
+    try:
+        data = token2022.profile(mint, rpc_url=rpc_url)
+    except Exception as exc:
+        return env(f"token2022_profile failed: {type(exc).__name__}: {exc}",
+                   {"ability": "ability.token2022_profile", "mint": mint}, ok=False)
+    data.setdefault("ability", "ability.token2022_profile")
+    if not data.get("exists"):
+        return env(f"mint {mint[:8]}.. does not exist", data, ok=False)
+    kinds = [e["type"] for e in data.get("extensions", [])]
+    return env(f"token2022 {mint[:8]}..: hook={data.get('has_hook')} "
+               f"delegate={data.get('has_permanent_delegate')} "
+               f"fee_bps={data.get('fee_bps_max')} extensions={len(kinds)}",
+               data, ok=bool(kinds))

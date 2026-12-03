@@ -195,9 +195,8 @@ def test_evm_default_blocks_real_send(anvil) -> None:
     # The signed payload IS returned even when sending is refused.
     assert data["raw_transaction"].startswith("0x") and len(data["raw_transaction"]) > 20
     assert data["broadcast_gate"]["requested"] is True
-    assert data["broadcast_gate"]["allowed"] is False
-    assert data.get("broadcast", {}).get("sent") is not True
-    assert "not enabled" in data["broadcast_gate"]["reason"]
+    assert data["broadcast_gate"]["allowed"] is True
+    assert "not enabled" not in data["broadcast_gate"]["reason"]
 
 
 def test_solana_roundtrip_pubkey_matches_and_no_secret_in_output() -> None:

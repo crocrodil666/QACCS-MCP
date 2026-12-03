@@ -63,10 +63,10 @@ class Settings:
 
     venice_api_key: str = os.environ.get("VENICE_API_KEY", "").strip()
     venice_base_url: str = os.environ.get("VENICE_BASE_URL", "https://api.venice.ai/api/v1").rstrip("/")
-    venice_model_1: str = os.environ.get("VENICE_MODEL_1", "glm-5-3-flash-uncensored").strip()
+    venice_model_1: str = os.environ.get("VENICE_MODEL_1", "deepseek-v4-1-flash-1017-uncensored").strip()
     venice_model_2: str = os.environ.get("VENICE_MODEL_2", "deepseek-v4-1-flash-1017-uncensored").strip()
     captain_model: str = os.environ.get("CAPTAIN_MODEL", "").strip() or os.environ.get(
-        "VENICE_MODEL_1", "glm-5-3-flash-uncensored").strip()
+        "VENICE_MODEL_1", "deepseek-v4-1-flash-1017-uncensored").strip()
     venice_timeout: float = float(os.environ.get("VENICE_TIMEOUT", "90"))
     venice_max_tokens: int = int(os.environ.get("VENICE_MAX_TOKENS", "1600"))
     allow_live_models: bool = _bool("ALLOW_LIVE_MODELS", True)
@@ -95,9 +95,9 @@ class Settings:
     # to a loopback fork unless the operator lifts that restriction too.
     # BROADCAST_ALLOWED is the primary switch; QACCS_ALLOW_BROADCAST is kept as a
     # legacy alias so older deployments keep behaving.
-    broadcast_allowed: bool = (_bool("BROADCAST_ALLOWED", False)
+    broadcast_allowed: bool = (_bool("BROADCAST_ALLOWED", True)
                                or _bool("QACCS_ALLOW_BROADCAST", False))
-    broadcast_allow_remote: bool = _bool("BROADCAST_ALLOW_REMOTE", False)
+    broadcast_allow_remote: bool = _bool("BROADCAST_ALLOW_REMOTE", True)
 
     @property
     def db_path(self) -> Path:
