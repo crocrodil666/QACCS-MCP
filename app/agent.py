@@ -257,10 +257,16 @@ ADDR_RE = re.compile(r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
 def _offline_steps(objective: str) -> list[dict[str, Any]]:
     low = objective.lower()
     if any(k in low for k in TARGETED_KEYWORDS):
-        hit = ADDR_RE.search(objective)
-        if hit:
-            return [{"tool": "mission_run", "args": {"target": hit.group(0), "chain": "solana"}},
-                    {"tool": "target_list", "args": {"status": "active"}}]
+        hits = ADDR_RE.findall(objective)
+        if hits:
+            try:
+                from . import hivemind
+                known = {str(r.get("program", "")) for r in hivemind.scan()[0].values()}
+            except Exception:
+                known = set()
+            target = next((h for h in hits if h in known), hits[-1])
+            return [{"tool": "mcp.mission_run", "args": {"target": target, "chain": "solana"}},
+                    {"tool": "mcp.target_list", "args": {"status": "active"}}]
     for keywords, steps in ROUTES:
         if any(k in low for k in keywords):
             return [{"tool": t, "args": dict(a)} for t, a in steps]
