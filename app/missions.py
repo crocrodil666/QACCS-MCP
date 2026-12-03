@@ -237,13 +237,59 @@ def _rows(res):
     return res["value"] if isinstance(res, dict) else res
 
 
+def _b58d(s: str) -> bytes:
+    B = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    n = 0
+    for ch in s:
+        n = n * 58 + B.index(ch)
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+    return b"\x00" * (len(s) - len(s.lstrip("1"))) + raw
+
+
+def _valid_key(raw: bytes) -> str | None:
+    """base58 key only when it really decodes to 32 bytes (WrongSize guard)."""
+    try:
+        k = _b58(raw)
+        if len(k) < 32 or len(_b58d(k)) != 32:
+            return None
+    except Exception:
+        return None
+    return k
+
+
+def _vault_keys(d: bytes, want_short: bool = False) -> list[str]:
+    """Configured offsets for known layouts; every 8-aligned window otherwise.
+
+    The poolstat pack assumed 120/152 in a tall BisonFi pool account. Targets of
+    a different shape (29-byte configs, 410-byte records) yield too few bytes and
+    made getMultipleAccounts return -32602 WrongSize, so short accounts fall back
+    to scanning their own windows.
+    """
+    out: list[str] = []
+    for off in (120, 152):
+        k = _valid_key(d[off:off + 32]) if len(d) >= off + 32 else None
+        if k:
+            out.append(k)
+    if want_short or not out:
+        for off in range(8, len(d) - 31, 8):
+            k = _valid_key(d[off:off + 32])
+            if k:
+                out.append(k)
+    return out
+
+
 def _c_vault_census(ctx):
     _load_pools(ctx)
     heads = ctx["board"]["pools"]
-    keys = [_b58(p["d"][120:152]) for p in heads] + \
-           [_b58(p["d"][152:184]) for p in heads]
-    res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
-                  timeout=8.0, ttl=45.0)
+    keys: list[str] = []
+    for p in heads:
+        keys.extend(_vault_keys(p["d"], want_short=True))
+    try:
+        res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
+                      timeout=8.0, ttl=45.0)
+    except Exception as exc:
+        return {"verdict": "FAILED", "evidence": [{"keys": len(keys), "error": str(exc)[:160]}],
+                "provenance": ["solana:getMultipleAccounts"]}
     rows = _rows(res)
     ok = sum(1 for r in rows if r)
     self_owned = sum(
@@ -260,9 +306,20 @@ def _c_vault_census(ctx):
 def _c_authority_split(ctx):
     _load_pools(ctx)
     heads = ctx["board"]["pools"]
-    keys = [_b58(p["d"][120:152]) for p in heads]
-    res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
-                  timeout=8.0, ttl=45.0)
+    keys = []
+    for p in heads:
+        k = _vault_keys(p["d"], want_short=True)
+        if k:
+            keys.append(k[0])
+    if not keys:
+        return {"verdict": "UNVERIFIED", "evidence": [{"reason": "no vault key"}],
+                "provenance": ["derived: none"]}
+    try:
+        res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
+                      timeout=8.0, ttl=45.0)
+    except Exception as exc:
+        return {"verdict": "FAILED", "evidence": [{"error": str(exc)[:160]}],
+                "provenance": ["solana:getMultipleAccounts(vaultA).owner"]}
     owners = {}
     for r in _rows(res):
         if r:
@@ -278,9 +335,21 @@ def _c_authority_split(ctx):
 def _c_standards(ctx):
     _load_pools(ctx)
     heads = ctx["board"]["pools"]
-    mint_keys = [_b58(p["d"][184:216]) for p in heads]
-    res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [mint_keys, {"encoding": "base64"}],
-                  timeout=8.0, ttl=45.0)
+    mint_keys = [_b58(p["d"][184:216]) for p in heads if len(p["d"]) >= 216]
+    if not mint_keys:
+        # Short accounts: no mint column at 184, so the vaults themselves are the
+        # best available proxy for token-program coverage.
+        for p in heads:
+            mint_keys.extend(_vault_keys(p["d"], want_short=True)[:2])
+    if not mint_keys:
+        return {"verdict": "UNVERIFIED", "evidence": [{"reason": "no keyable fields"}],
+                "provenance": ["derived: none"]}
+    try:
+        res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [mint_keys, {"encoding": "base64"}],
+                      timeout=8.0, ttl=45.0)
+    except Exception as exc:
+        return {"verdict": "FAILED", "evidence": [{"error": str(exc)[:160]}],
+                "provenance": ["solana:getMultipleAccounts(mintA).owner"]}
     progs = [r["owner"] if r else "?" for r in _rows(res)]
     t22 = sum(1 for o in progs if o.endswith("EpPxuEb"))
     tpl = sum(1 for o in progs if o.endswith("VQ5DA"))
@@ -327,9 +396,20 @@ def _c_age(ctx):
 def _c_depth(ctx):
     _load_pools(ctx)
     heads = ctx["board"]["pools"]
-    keys = [_b58(p["d"][152:184]) for p in heads]
-    res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
-                  timeout=8.0, ttl=45.0)
+    keys = []
+    for p in heads:
+        k = _vault_keys(p["d"], want_short=True)
+        if len(k) > 1:
+            keys.append(k[1])
+    if not keys:
+        return {"verdict": "UNVERIFIED", "evidence": [{"reason": "no vaultB key"}],
+                "provenance": ["derived: none"]}
+    try:
+        res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
+                      timeout=8.0, ttl=45.0)
+    except Exception as exc:
+        return {"verdict": "FAILED", "evidence": [{"error": str(exc)[:160]}],
+                "provenance": ["solana:getMultipleAccounts(vaultB).amount@64"]}
     total = 0
     for r in _rows(res):
         if r:
