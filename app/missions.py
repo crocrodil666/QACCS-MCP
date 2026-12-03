@@ -278,19 +278,30 @@ def _vault_keys(d: bytes, want_short: bool = False) -> list[str]:
     return out
 
 
+def _multi(ctx, keys: list[str], timeout: float = 8.0) -> list:
+    """getMultipleAccounts in <=100-key batches, concatenated in order."""
+    rows: list = []
+    for i in range(0, len(keys), 100):
+        res = sol_rpc(ctx["rpc"], "getMultipleAccounts",
+                      [keys[i:i + 100], {"encoding": "base64"}], timeout=timeout, ttl=45.0)
+        rows.extend(_rows(res))
+    return rows
+
+
 def _c_vault_census(ctx):
     _load_pools(ctx)
     heads = ctx["board"]["pools"]
     keys: list[str] = []
     for p in heads:
-        keys.extend(_vault_keys(p["d"], want_short=True))
+        keys.extend(_vault_keys(p["d"], want_short=True)[:4])
+    if not keys:
+        return {"verdict": "UNVERIFIED", "evidence": [{"reason": "no keyable windows"}],
+                "provenance": ["derived: none"]}
     try:
-        res = sol_rpc(ctx["rpc"], "getMultipleAccounts", [keys, {"encoding": "base64"}],
-                      timeout=8.0, ttl=45.0)
+        rows = _multi(ctx, keys)
     except Exception as exc:
         return {"verdict": "FAILED", "evidence": [{"keys": len(keys), "error": str(exc)[:160]}],
                 "provenance": ["solana:getMultipleAccounts"]}
-    rows = _rows(res)
     ok = sum(1 for r in rows if r)
     self_owned = sum(
         1 for p, r in zip(heads, rows[len(heads):])
