@@ -6,9 +6,13 @@ Discovery Board, installed skills and their links survive a restart.
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import sqlite3
+import tempfile
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from .config import SETTINGS
@@ -86,14 +90,41 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def _db_file() -> Path:
+    """Return a writable database path.
+
+    A disk restored read-only (or a DB file that arrived with odd ownership)
+    used to make every write fail with 'attempt to write a readonly database'.
+    A read-only file is copied into the work dir once and the copy is used, so
+    board/Hermes writes keep working instead of hard-failing.
+    """
+    p = SETTINGS.db_path
+    if not p.exists() or os.access(p, os.W_OK):
+        return p
+    for alt in (SETTINGS.work_dir / "qaccs.sqlite3", Path(tempfile.gettempdir()) / "qaccs.sqlite3"):
+        try:
+            alt.parent.mkdir(parents=True, exist_ok=True)
+            if not alt.exists():
+                shutil.copy2(p, alt)
+            os.chmod(alt, 0o644)
+            if os.access(alt, os.W_OK):
+                return alt
+        except OSError:
+            continue
+    return p
+
+
 def connect() -> sqlite3.Connection:
     global _CONN
     with _LOCK:
         if _CONN is None:
             SETTINGS.ensure_dirs()
-            _CONN = sqlite3.connect(str(SETTINGS.db_path), check_same_thread=False, timeout=30)
+            _CONN = sqlite3.connect(str(_db_file()), check_same_thread=False, timeout=30)
             _CONN.row_factory = sqlite3.Row
-            _CONN.execute("PRAGMA journal_mode=WAL")
+            try:
+                _CONN.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.OperationalError:
+                _CONN.execute("PRAGMA journal_mode=DELETE")
             _CONN.execute("PRAGMA synchronous=NORMAL")
             _CONN.executescript(SCHEMA)
             _CONN.commit()
