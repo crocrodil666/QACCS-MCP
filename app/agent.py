@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 from functools import partial
 from typing import Any, Callable
 
@@ -248,8 +249,18 @@ OFFLINE_PLAN_NOTE = ("deterministic routing table; no model call was made "
                      "(VENICE_API_KEY absent or ALLOW_LIVE_MODELS=false)")
 
 
+TARGETED_KEYWORDS = ("vault", "arb", "redeem", "staleness", "stale", "exploit",
+                     "drain", "oracle", "harvest", "liquidat")
+ADDR_RE = re.compile(r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
+
+
 def _offline_steps(objective: str) -> list[dict[str, Any]]:
     low = objective.lower()
+    if any(k in low for k in TARGETED_KEYWORDS):
+        hit = ADDR_RE.search(objective)
+        if hit:
+            return [{"tool": "mission_run", "args": {"target": hit.group(0), "chain": "solana"}},
+                    {"tool": "target_list", "args": {"status": "active"}}]
     for keywords, steps in ROUTES:
         if any(k in low for k in keywords):
             return [{"tool": t, "args": dict(a)} for t, a in steps]
