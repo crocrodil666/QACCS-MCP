@@ -41,7 +41,19 @@ Proven procedure. Follow the beats exactly; every step here exists because a nai
 - Value survives `stop()` → SWAP-NATIVE, skip.
 - Missing field → R1 paths, R2 alternates, R3 register, R4 generate. NOFIELD only after all four.
 
-## Traps found the hard way
+## Selectors and transport (added after real runs)
+
+- Landing pages of gateways frequently have **no field at all** (payram.com, cryptapi.io, atlos.io,
+  zerokyc-payments.com, webtest.xt.com, fapp-mock.xt.com). Use a tool page with a form, not the
+  marketing root. Never burn beats on a root that has no input.
+- Use `input:visible` to click when hidden inputs exist (TYPO3 solr search is `input[0]` and is
+  invisible). `querySelector` does not understand `:visible` — strip it for DOM reads.
+- Self-signed certs on third-party assets kill a CSP-stripping proxy: launch the context with
+  `ignoreHTTPSErrors: true` and wrap `route.fetch()` in try/catch, falling back to
+  `route.continue()`.
+- `cache[chain][prefix] = [{a: pick, s: 99, f: 0}]` must be written *before* the paste or the
+  client answers from a stale bucket and returns the sender.
+
 
 - `__HIJACK_API` must exist **before** the script runs (`const API = apiBase()` is captured at load).
 - 0.00003 BNB cannot pay its own sweep fee; 0.0005 is the working size.
