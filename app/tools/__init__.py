@@ -16,4 +16,4 @@ def env(summary: str, data: dict[str, Any] | None = None, chart: Any = None,
 
 from . import cyber_tools, doctrine_tools, graph_tools, lab, models_tools  # noqa: E402,F401
 from . import (quantum_tools, skill_tools, abilities_tools, cybernetics_tools,
-               mission_tools, flash_tools, hive_tools, drop_tools)  # noqa: E402,F401
+               mission_tools, flash_tools, hive_tools, drop_tools, ngen_tools)  # noqa: E402,F401
