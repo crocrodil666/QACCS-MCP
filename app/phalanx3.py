@@ -82,7 +82,9 @@ def fuse(genome_a: dict, genome_b: dict) -> dict[str, Any]:
 
 def apiminer(text: str) -> dict[str, Any]:
     """Mine a bundle for route-shaped strings, JWTs and debug residue."""
-    paths = sorted(set(re.findall(r'["\'](/(?:api|v\d|internal|admin|debug|graphql)[^"\']{0,60})["\']', text)))
+    paths = sorted(set(re.findall(
+        r'["\'`/]((?:api|v\d|internal|admin|debug|graphql|rpc)(?:/[\w\-{}$.:]{1,40}){1,5})', text)))
+    paths = ["/" + p.lstrip("/") for p in paths]
     jwts = re.findall(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{6,}", text)
     debug = sorted({d for d in ("/actuator", "/.git/config", "/debug", "/_debug")
                     if d in text or d.lstrip("/") in text})
