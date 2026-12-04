@@ -3,9 +3,12 @@ import urllib.request
 
 from app.agent import toolbelt
 
-HOSTS = ["btcturk.com", "paribu.com", "icrypex.com", "bitlo.com", "remitano.com",
-         "aliniex.com", "bittime.com", "rekeningku.com", "coins.ph", "bitmama.io",
-         "bitexen.com", "roqqu.com", "pluang.com"]
+HOSTS = ["internal-tools.pdax.ph", "eot.buda.com", "testnet.valr.com", "api-webconfig.valr.com",
+         "demo.kuna.io", "broker-admin.stage.coins.co.th", "merchant-api.stage.coins.co.th",
+         "payment-integration.stage.coins.co.th", "staging.bitkub.com", "sandbox.bitkub.com",
+         "nonprod.bitkub.com", "ms-tools-api.bitkub.com", "banking-bay-webhook.bitkub.com",
+         "sandbox.api.yellowcard.io", "staging.portal.yellowcard.io", "mtls.api.yellowcard.io",
+         "test.buda.com", "sandbox-b2b.ripio.com", "apidocs.ripio.com"]
 T = toolbelt()
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"
 rows = []
