@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import phalanx, phalanx2
+from .. import phalanx, phalanx2, phalanx3
 from ..registry import tool
 from . import env
 
@@ -192,3 +192,122 @@ def phalanx_jwtflags(token: str = "") -> dict[str, Any]:
     r = phalanx.jwt_flags(token.strip())
     return env(f"jwt: alg={r.get('alg')} risk={r.get('risk')}",
                {"ability": "phalanx.jwtflags", **r}, ok=r.get("valid_shape", False))
+
+
+
+@tool("phalanx.xray", "Entropy + magic triage of a blob: where the hot material sits, no parsing.",
+      tags=("phalanx", "triage"))
+def phalanx_xray(b64: str = "", source: str = "") -> dict[str, Any]:
+    import base64
+    blob = base64.b64decode(b64) if b64 else source.encode()
+    if not blob:
+        return env("xray needs b64= or source=", {"ability": "phalanx.xray"}, ok=False)
+    out = phalanx3.xray(blob)
+    return env(f"xray: {out['hot']} hot zone(s), verdict={out['verdict']}",
+               {"ability": "phalanx.xray", **out}, ok=out["hot"] > 0)
+
+
+@tool("phalanx.sentry", "Content-free fingerprint: offsets and shape only, safe to send home.",
+      tags=("phalanx", "triage"))
+def phalanx_sentry(b64: str = "", source: str = "") -> dict[str, Any]:
+    import base64
+    blob = base64.b64decode(b64) if b64 else source.encode()
+    out = phalanx3.sentry(blob)
+    return env(f"sentry: {out['count']} fingerprint(s), entropy={out['entropy']}",
+               {"ability": "phalanx.sentry", **out}, ok=out["count"] > 0)
+
+
+@tool("phalanx.rider", "Service fingerprint -> technique primitives. Unknown degrades generic.",
+      tags=("phalanx", "recon"))
+def phalanx_rider(fingerprint: str = "") -> dict[str, Any]:
+    if not fingerprint:
+        return env("rider needs fingerprint=", {"ability": "phalanx.rider"}, ok=False)
+    out = phalanx3.portrider(fingerprint)
+    return env(f"rider: {out['service']} -> {len(out['primitives'])} primitive(s)",
+               {"ability": "phalanx.rider", **out}, ok=out["service"] != "unknown")
+
+
+@tool("phalanx.fuse", "Cross two grammar genomes into a child; Elo-style score blend.",
+      tags=("phalanx", "grammar"))
+def phalanx_fuse(a_json: str = "", b_json: str = "") -> dict[str, Any]:
+    import json
+    try:
+        out = phalanx3.fuse(json.loads(a_json), json.loads(b_json))
+    except Exception as e:
+        return env(f"fuse: {e}", {"ability": "phalanx.fuse"}, ok=False)
+    return env(f"fuse: crossed {out.get('crossed_rule')}", {"ability": "phalanx.fuse", **out},
+               ok=out["ok"])
+
+
+@tool("phalanx.apiminer", "Mine a bundle for routes, JWTs and debug residue; scored.",
+      tags=("phalanx", "recon"))
+def phalanx_apiminer(source: str = "") -> dict[str, Any]:
+    out = phalanx3.apiminer(source)
+    return env(f"apiminer: {len(out['paths'])} path(s), {out['jwt_count']} jwt, score={out['score']}",
+               {"ability": "phalanx.apiminer", **out}, ok=out["score"] > 0)
+
+
+@tool("phalanx.custody", "Custody guess from payout shape: equal-value fan-out = batch payout.",
+      tags=("phalanx", "chain"))
+def phalanx_custody(txs_json: str = "") -> dict[str, Any]:
+    import json
+    try:
+        out = phalanx3.custody(json.loads(txs_json))
+    except Exception as e:
+        return env(f"custody: {e}", {"ability": "phalanx.custody"}, ok=False)
+    return env(f"custody: {out.get('custody_hint')} ({out.get('equal_value_ratio')})",
+               {"ability": "phalanx.custody", **out}, ok=out["ok"])
+
+
+@tool("phalanx.weave", "Emit one rule as rust | sql | js | python. Same intent, four grammars.",
+      tags=("phalanx", "emit"))
+def phalanx_weave(rule_json: str = "", target: str = "python") -> dict[str, Any]:
+    import json
+    try:
+        out = phalanx3.weave(json.loads(rule_json), target)
+    except Exception as e:
+        return env(f"weave: {e}", {"ability": "phalanx.weave"}, ok=False)
+    return env(f"weave: {out.get('rule_id')} -> {target}", {"ability": "phalanx.weave", **out},
+               ok=out["ok"])
+
+
+@tool("phalanx.polyglot", "Forge one artifact four parsers each accept as their own.",
+      tags=("phalanx", "emit"))
+def phalanx_polyglot(sql: str = "", yaml: str = "", json_: str = "", tmpl: str = "") -> dict[str, Any]:
+    out = phalanx3.polyglot(sql, yaml, json_, tmpl)
+    return env(f"polyglot: {len(out['parsers'])} parsers carried", {"ability": "phalanx.polyglot", **out},
+               ok=out["ok"])
+
+
+@tool("phalanx.idor", "Plan a role x object matrix; foreign 2xx is the signal.",
+      tags=("phalanx", "auth"))
+def phalanx_idor(roles: str = "", objects: str = "") -> dict[str, Any]:
+    r = [x for x in roles.replace(",", " ").split() if x]
+    o = [x for x in objects.replace(",", " ").split() if x]
+    out = phalanx3.idor_matrix(r, o)
+    return env(f"idor: {out['requests']} request(s) planned", {"ability": "phalanx.idor", **out},
+               ok=out["ok"])
+
+
+@tool("phalanx.seal", "Attested digest chain for transport; each link binds the previous.",
+      tags=("phalanx", "transport"))
+def phalanx_seal(chunks: str = "") -> dict[str, Any]:
+    cs = [c for c in chunks.replace(",", " ").split() if c]
+    out = phalanx3.seal(cs)
+    return env(f"seal: {out['links']} link(s), root={out['root'][:16]}",
+               {"ability": "phalanx.seal", **out}, ok=out["ok"])
+
+
+@tool("phalanx.budget", "Honest brute-force time estimate before committing.",
+      tags=("phalanx", "crypto"))
+def phalanx_budget(space: int = 0, per_try_ms: float = 1.0) -> dict[str, Any]:
+    out = phalanx3.budget(int(space), float(per_try_ms))
+    return env(f"budget: {out['verdict']} ({out['seconds']}s)", {"ability": "phalanx.budget", **out})
+
+
+@tool("phalanx.tripwire", "Score whether a reflected marker sits in an executable context.",
+      tags=("phalanx", "inject"))
+def phalanx_tripwire(body: str = "", csp: str = "") -> dict[str, Any]:
+    out = phalanx3.tripwire({"content-security-policy": csp} if csp else {}, body)
+    return env(f"tripwire: uploadable={out['uploadable']}", {"ability": "phalanx.tripwire", **out},
+               ok=out["uploadable"])
