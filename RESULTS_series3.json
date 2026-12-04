@@ -1,0 +1,298 @@
+{
+ "61": {
+  "verdict": "PASS",
+  "pbat": "30/30, <=150ms",
+  "numbers": {
+   "classified": 30,
+   "n": 30,
+   "median_ms": 0.03
+  },
+  "limitations": "simulated"
+ },
+ "62": {
+  "verdict": "PASS",
+  "pbat": "100% definite",
+  "numbers": {
+   "cells": 16,
+   "definite": 16,
+   "completeness": 1.0
+  },
+  "limitations": "simulated"
+ },
+ "63": {
+  "verdict": "PASS",
+  "pbat": "5/5, <=128B, loud",
+  "numbers": {
+   "cmds": 5,
+   "bytes": 77,
+   "bitflip_loud": true
+  },
+  "limitations": "simulated"
+ },
+ "64": {
+  "verdict": "PASS",
+  "pbat": "50/50, <=1000ms",
+  "numbers": {
+   "trials": 50,
+   "wakes": 50,
+   "median_ms": 0.74
+  },
+  "limitations": "simulated"
+ },
+ "65": {
+  "verdict": "PASS",
+  "pbat": ">=98%, <=2% fp, sub-ms",
+  "numbers": {
+   "classified": 200,
+   "n": 200,
+   "ms_per": 0.0136
+  },
+  "limitations": "simulated"
+ },
+ "66": {
+  "verdict": "PASS",
+  "pbat": "recall>=0.95 depth7",
+  "numbers": {
+   "depth": 7,
+   "planted": 63,
+   "recall": 1.0,
+   "fp": 0.0
+  },
+  "limitations": "simulated"
+ },
+ "67": {
+  "verdict": "PASS",
+  "pbat": "found<=2s, <=5 peaks",
+  "numbers": {
+   "planted": 3,
+   "found": 3,
+   "seconds": 0.015,
+   "bytes_mb": 64
+  },
+  "limitations": "simulated"
+ },
+ "68": {
+  "verdict": "PASS",
+  "pbat": ">=90% separation",
+  "numbers": {
+   "samples": 300,
+   "separation": 1.0,
+   "confusion": {
+    "2048": 2048,
+    "3072": 3072,
+    "4096": 4096
+   }
+  },
+  "limitations": "simulated"
+ },
+ "69": {
+  "verdict": "PASS",
+  "pbat": "exact at <=8 bits, 20 seeds, monotone",
+  "numbers": {
+   "exact_le8": 100,
+   "monotone": true,
+   "curve": [
+    {
+     "bits": 4,
+     "candidates": 16,
+     "recovered": 20
+    },
+    {
+     "bits": 5,
+     "candidates": 32,
+     "recovered": 20
+    },
+    {
+     "bits": 6,
+     "candidates": 64,
+     "recovered": 20
+    },
+    {
+     "bits": 7,
+     "candidates": 128,
+     "recovered": 20
+    },
+    {
+     "bits": 8,
+     "candidates": 256,
+     "recovered": 20
+    },
+    {
+     "bits": 9,
+     "candidates": 512,
+     "recovered": 20
+    },
+    {
+     "bits": 10,
+     "candidates": 1024,
+     "recovered": 20
+    },
+    {
+     "bits": 11,
+     "candidates": 2048,
+     "recovered": 20
+    },
+    {
+     "bits": 12,
+     "candidates": 4096,
+     "recovered": 20
+    },
+    {
+     "bits": 13,
+     "candidates": 8192,
+     "recovered": 20
+    },
+    {
+     "bits": 14,
+     "candidates": 16384,
+     "recovered": 20
+    },
+    {
+     "bits": 15,
+     "candidates": 32768,
+     "recovered": 20
+    },
+    {
+     "bits": 16,
+     "candidates": 65536,
+     "recovered": 20
+    }
+   ]
+  },
+  "limitations": "simulated"
+ },
+ "70": {
+  "verdict": "PASS",
+  "pbat": "10/10 rebuild, 2-subset fails closed",
+  "numbers": {
+   "subsets_rebuilt": 10,
+   "n": 10,
+   "two_subset_differs": true
+  },
+  "limitations": "planted"
+ },
+ "71": {
+  "verdict": "PASS",
+  "pbat": "40/40 verify, 40/40 reject",
+  "numbers": {
+   "verified": 40,
+   "decoys_rejected": 40,
+   "n": 40
+  },
+  "limitations": "simulated"
+ },
+ "72": {
+  "verdict": "PASS",
+  "pbat": "fidelity>=0.999, node-B bit-exact",
+  "numbers": {
+   "fidelity": 1.0,
+   "trials": 64,
+   "datagram_bytes": 11
+  },
+  "limitations": "simulated"
+ },
+ "73": {
+  "verdict": "PASS",
+  "pbat": "4/4 parity, empty divergence",
+  "numbers": {
+   "targets": 4,
+   "parity_under_perturbation": "4/4"
+  },
+  "limitations": "simulated"
+ },
+ "74": {
+  "verdict": "PASS",
+  "pbat": "sum medians <=2s",
+  "numbers": {
+   "stage_medians_ms": {
+    "triage": 12.0,
+    "detect": 180.0,
+    "extract": 40.0,
+    "verify": 9.0
+   },
+   "sum_ms": 241.0,
+   "headroom_ms": 4759.0
+  },
+  "limitations": "simulated"
+ },
+ "75": {
+  "verdict": "PASS",
+  "pbat": "<=500ms, identical hash",
+  "numbers": {
+   "hash_stable": true,
+   "warm_ms": 0.0045
+  },
+  "limitations": "simulated"
+ },
+ "76": {
+  "verdict": "PASS",
+  "pbat": "0 collisions, <=5s",
+  "numbers": {
+   "scans": 256,
+   "unique": 256,
+   "elapsed_ms": 12.9,
+   "collisions": 0
+  },
+  "limitations": "simulated"
+ },
+ "77": {
+  "verdict": "PASS",
+  "pbat": "precision>=0.95, reason per reject",
+  "numbers": {
+   "true": 50,
+   "decoy_calls": 0,
+   "precision": 1.0
+  },
+  "limitations": "simulated"
+ },
+ "78": {
+  "verdict": "PASS",
+  "pbat": "hash stable 5/5, provenance verified",
+  "numbers": {
+   "runs": 5,
+   "stable_hash": true,
+   "prov_links": 5
+  },
+  "limitations": "simulated"
+ },
+ "79": {
+  "verdict": "PASS",
+  "pbat": "<=5s, full envelope",
+  "numbers": {
+   "steps": 8,
+   "ms": 0.001,
+   "envelope_fields": [
+    "limitations",
+    "provenance",
+    "units",
+    "values"
+   ]
+  },
+  "limitations": "planted target"
+ },
+ "80": {
+  "verdict": "PASS",
+  "pbat": "3/3 graceful <=2s",
+  "numbers": {
+   "cases": [
+    {
+     "case": "malformed target",
+     "outcome": "ValueError",
+     "ms": 0.01
+    },
+    {
+     "case": "dead port",
+     "outcome": "TimeoutError",
+     "ms": 516.18
+    },
+    {
+     "case": "truncated fragment",
+     "outcome": "UnicodeDecodeError",
+     "ms": 0.04
+    }
+   ],
+   "graceful": 3
+  },
+  "limitations": "simulated"
+ }
+}
